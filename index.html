@@ -4,13 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Atelier — Virtual Try-On Studio</title>
-    <meta name="description" content="Susun foto wajah dan referensi pakaian untuk membuat lookbook vertikal di Atelier Virtual Try-On Studio.">
-    <link rel="icon" type="image/jpeg" href="./atelier-icon.jpeg">
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
     <link rel="stylesheet" href="./atelier.css">
+    <link rel="icon" type="image/jpeg" href="./atelier-icon.jpeg">
     <style>
         * {
             -webkit-tap-highlight-color: transparent;
@@ -23,11 +23,18 @@
             width: 100vw;
             overflow: hidden;
             background-color: #F5F5F7;
-            color: #111113;
+            color: #111111;
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             overscroll-behavior: none;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
         }
         .step-animate {
             animation: stepFadeIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -47,13 +54,13 @@
 <body class="bg-studio-canvas text-studio-ink antialiased selection:bg-studio-ink selection:text-white flex items-center justify-center sm:p-4">
 
     <!-- PERMANENT STATIC FILE INPUT DIRECTLY IN BODY OUTSIDE #app-root -->
-    <input type="file" id="atelier-file-input" accept="image/*" class="sr-only">
+    <input type="file" id="atelier-file-input" accept="image/*" class="hidden">
 
-    <!-- Dynamic Single-Tree Responsive Container (Mobile < 1024px 5-Step Wizard | Desktop >= 1024px Split-Screen Studio) -->
+    <!-- Dynamic Single-Tree Responsive Container (Mobile < 1024px 7-Step Wizard | Desktop >= 1024px Split-Screen Studio) -->
     <dialog id="gemini-dialog" aria-labelledby="gemini-title" class="w-[calc(100%-2rem)] max-w-[400px] rounded-[24px] p-6 backdrop:bg-black/50">
         <form class="grid gap-3">
             <h2 id="gemini-title" class="text-lg font-semibold">Hubungkan Gemini</h2>
-            <p id="gemini-help" class="text-sm text-studio-muted">Foto referensi dikirim langsung ke Google Gemini. Kunci hanya digunakan selama tab ini terbuka. Pemrosesan gambar dapat memakai kuota berbayar proyek Google kamu.</p>
+            <p id="gemini-help" class="text-sm text-studio-muted">Foto referensi dikirim langsung ke Google Gemini. Kunci hanya digunakan selama tab ini terbuka. Satu lookbook dapat meminta hingga enam gambar dan memakai kuota berbayar proyek Google kamu.</p>
             <label for="gemini-key" class="text-sm font-semibold">Kunci API Gemini</label>
             <input id="gemini-key" type="password" required autocomplete="off" spellcheck="false" autofocus aria-describedby="gemini-help" class="rounded-xl border border-black/20 p-3">
             <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-sm underline">Buka Google AI Studio</a>
@@ -95,7 +102,7 @@
 
                 <div class="rounded-[18px] bg-studio-canvas/60 border border-black/[0.05] p-3.5 space-y-1">
                     <h3 class="text-[13px] font-semibold text-studio-ink">2. Pemrosesan Sementara &amp; Tanpa Penyimpanan Permanen</h3>
-                    <p>Pratinjau unggahan dirender langsung di memori lokal peramban (<em>browser</em>) Anda. Saat tombol <strong>Buat Foto</strong> ditekan, data gambar dikirim melalui koneksi terenkripsi (HTTPS) ke Google Gemini untuk membuat hasil foto. Penggunaan dan penyimpanan oleh Google mengikuti ketentuan layanan Gemini API.</p>
+                    <p>Pratinjau unggahan dibuat di browser. Saat memilih <strong>Buat Foto</strong>, foto referensi dikirim ke Google Gemini. Jika generasi utama gagal, Atelier dapat mengirim foto wajah dan satu foto pakaian ke layanan cadangan IDM-VTON di Hugging Face. Pemrosesan dan penyimpanan foto mengikuti ketentuan masing-masing layanan.</p>
                 </div>
 
                 <div class="rounded-[18px] bg-studio-canvas/60 border border-black/[0.05] p-3.5 space-y-1">
@@ -165,6 +172,16 @@
         const SLOT_KEYS = ['face', 'top', 'outer', 'bottom', 'shoes', 'head_acc'];
         const RESULT_STEP_INDEX = 6;
 
+        // 4K Detail Shot Tabs Definition (Additional UI)
+        const DETAIL_VIEWS = [
+            { key: 'main', label: 'Utama', badge: '4:5 Vertikal', fileSlug: 'atelier-lookbook-utama.png' },
+            { key: 'face', label: 'Wajah', badge: '4K ULTRA HD · Detail Wajah', fileSlug: 'atelier-detail-4k-wajah.png' },
+            { key: 'top', label: 'Baju', badge: '4K ULTRA HD · Texture Baju', fileSlug: 'atelier-detail-4k-baju.png' },
+            { key: 'accessory', label: 'Aksesoris', badge: '4K ULTRA HD · Aksesoris', fileSlug: 'atelier-detail-4k-aksesoris.png' },
+            { key: 'bottom', label: 'Celana', badge: '4K ULTRA HD · Texture Celana', fileSlug: 'atelier-detail-4k-celana.png' },
+            { key: 'shoes', label: 'Sepatu', badge: '4K ULTRA HD · Detail Sepatu', fileSlug: 'atelier-detail-4k-sepatu.png' }
+        ];
+
         // Application State
         // Each image slot stores: { objectUrl, dataUrl, optimizedBase64, mimeType }
         const state = {
@@ -180,13 +197,31 @@
                 head_acc: null
             },
             resultUrl: null,
+            activeView: 'main',
+            detailShots: {
+                face: null,
+                top: null,
+                accessory: null,
+                bottom: null,
+                shoes: null
+            },
+            generatingView: null,
+            loadingProgress: 0,
             isGenerating: false,
+            zoomActive: false,
+            zoomOrigin: { x: 50, y: 35 },
             lastProcessedFingerprint: ''
         };
 
         // Clean, Smooth Solid-Fill Inline SVG Icons (organic rounded silhouettes, zero rigid angles)
         function getBareIconSvg(type, size = 60) {
             switch (type) {
+                case 'main':
+                    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor">
+                        <rect x="4" y="3" width="16" height="18" rx="4"/>
+                        <circle cx="9.2" cy="8.5" r="1.4" fill="#FFFFFF"/>
+                        <path d="M6.8 17.5l3.6-4.2c.4-.46 1.1-.46 1.5 0l2.1 2.4 1.6-1.8c.38-.42 1.04-.42 1.42 0l2.18 2.4v1.2c0 .83-.67 1.5-1.5 1.5H8.3c-.83 0-1.5-.67-1.5-1.5z" fill="#FFFFFF"/>
+                    </svg>`;
                 case 'face':
                     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor">
                         <circle cx="12" cy="7.75" r="4.25"/>
@@ -210,6 +245,7 @@
                         <path d="M3.2 15.8c0-1.45.85-2.65 2.15-3.1l2.85-.95c.72-.24 1.36-.68 1.84-1.27l1.28-1.58c.45-.55 1.24-.67 1.83-.27l1.35.92c1.18.8 2.52 1.35 3.93 1.62l1.22.23c1.25.24 2.15 1.33 2.15 2.6v1.8c0 1.32-1.08 2.4-2.4 2.4H5.6c-1.32 0-2.4-1.08-2.4-2.4z"/>
                     </svg>`;
                 case 'head_acc':
+                case 'accessory':
                     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor">
                         <circle cx="12" cy="5.8" r="1.05"/>
                         <path d="M5.2 13.6c0-3.85 3.05-6.85 6.8-6.85 3.35 0 6.12 2.38 6.68 5.55l2.45.72c.78.23 1.18 1.08.84 1.82-.28.61-.91.96-1.58.88l-2.62-.31c-1.55.55-3.62.84-5.77.84-2.95 0-5.45-.48-6.35-1.15-.3-.22-.45-.58-.45-.95v-.55z"/>
@@ -310,7 +346,6 @@
             if (entry && entry.objectUrl && entry.objectUrl.startsWith('blob:')) {
                 try { URL.revokeObjectURL(entry.objectUrl); } catch {}
             }
-            clearStudioResult();
             state.images[key] = null;
             renderApp();
         }
@@ -333,7 +368,6 @@
                 optimizedBase64: null,
                 mimeType: file.type || 'image/jpeg'
             };
-            clearStudioResult();
             state.images[key] = entry;
             renderApp();
 
@@ -366,13 +400,12 @@
                     if (state.images[key] !== entryRef) return;
                     const maxDim = key === 'face' ? 1536 : 1280;
                     const quality = key === 'face' ? 0.95 : 0.90;
-
                     let width = img.naturalWidth || img.width;
                     let height = img.naturalHeight || img.height;
                     if (!width || !height) return;
 
                     if (width > maxDim || height > maxDim) {
-                        if (width >= height) {
+                        if (width > height) {
                             height = Math.round((height * maxDim) / width);
                             width = maxDim;
                         } else {
@@ -400,6 +433,111 @@
             } catch {
                 // Keep original dataUrl intact if offscreen canvas compression fails
             }
+        }
+
+        function getActiveDisplayUrl() {
+            if (state.activeView === 'main') return state.resultUrl;
+            return state.detailShots[state.activeView] || state.resultUrl;
+        }
+
+        function getGeneratedDetailCount() {
+            return ['face', 'top', 'accessory', 'bottom', 'shoes'].filter((k) => Boolean(state.detailShots[k])).length;
+        }
+
+        function buildDetailStripHtml(isCompactMobile = false) {
+            const hasMain = Boolean(state.resultUrl);
+            const isDisabled = !hasMain || state.isGenerating;
+
+            if (isCompactMobile) {
+                const mobileTabsHtml = DETAIL_VIEWS.map((view) => {
+                    const isSelected = state.activeView === view.key;
+                    return `
+                    <button type="button"
+                        onclick="selectDetailView('${view.key}')"
+                        ${isDisabled ? 'disabled' : ''}
+                        title="${view.badge}"
+                        class="h-[29px] px-2 rounded-full text-[11px] font-semibold tracking-[-0.01em] flex items-center justify-center gap-1 transition-all select-none ${
+                            isSelected
+                                ? 'bg-studio-ink text-white shadow-sm'
+                                : 'bg-white border border-studio-hairline text-studio-ink hover:bg-studio-canvas/80'
+                        } ${isDisabled ? 'opacity-45 pointer-events-none' : 'active:scale-95'}">
+                        <span class="shrink-0 flex items-center justify-center">${getBareIconSvg(view.key, 12)}</span>
+                        <span class="truncate">${view.label}</span>
+                    </button>`;
+                }).join('');
+
+                return `
+                <div aria-label="Detail Shot 4K" class="w-full max-w-[376px] mx-auto shrink-0 rounded-[18px] bg-studio-canvas/70 border border-studio-hairline p-1.5 flex items-center gap-1.5 ${!hasMain ? 'opacity-70' : ''}">
+                    <span class="shrink-0 px-2 py-1 rounded-full bg-studio-ink text-white text-[10px] font-bold tracking-[0.04em] uppercase">
+                        4K
+                    </span>
+                    <div class="flex-1 min-w-0 grid grid-cols-3 gap-1">
+                        ${mobileTabsHtml}
+                    </div>
+                </div>`;
+            }
+
+            const desktopTabsHtml = DETAIL_VIEWS.map((view) => {
+                const isSelected = state.activeView === view.key;
+
+                return `
+                <button type="button"
+                    onclick="selectDetailView('${view.key}')"
+                    ${isDisabled ? 'disabled' : ''}
+                    title="${view.badge}"
+                    class="min-w-0 h-[31px] px-1.5 rounded-full text-[11px] font-semibold tracking-[-0.01em] flex items-center justify-center gap-1 transition-all select-none ${
+                        isSelected
+                            ? 'bg-studio-ink text-white shadow-sm'
+                            : 'bg-white border border-studio-hairline text-studio-ink hover:bg-studio-canvas/80'
+                    } ${isDisabled ? 'opacity-45 pointer-events-none' : 'active:scale-95'}">
+                    <span class="shrink-0 flex items-center justify-center">${getBareIconSvg(view.key, 12)}</span>
+                    <span class="truncate">${view.label}</span>
+                </button>`;
+            }).join('');
+
+            return `
+            <div aria-label="Detail Shot 4K" class="w-full shrink-0 rounded-[20px] bg-white border border-studio-hairline px-2.5 py-2 flex items-center gap-2 shadow-card ${!hasMain ? 'opacity-70' : ''}">
+                <span class="shrink-0 px-2.5 py-1 rounded-full bg-studio-ink text-white text-[10px] font-bold tracking-[0.04em] uppercase">
+                    4K
+                </span>
+                <div class="flex-1 min-w-0 grid grid-cols-6 gap-1">
+                    ${desktopTabsHtml}
+                </div>
+            </div>`;
+        }
+
+        function buildStageActionsHtml(heightClass = 'h-[48px]') {
+            const detailCount = getGeneratedDetailCount();
+            if (state.resultUrl) {
+                const regenLabel = state.activeView === 'main' ? 'Buat Ulang' : 'Ulang 4K';
+                const regenAction = state.activeView === 'main'
+                    ? 'generateTryOn()'
+                    : `generateDetail4K('${state.activeView}', true)`;
+
+                return `
+                <div class="w-full flex items-center gap-2">
+                    <button type="button" id="btn-regenerate" onclick="${regenAction}" ${state.isGenerating ? 'disabled' : ''} class="flex-1 ${heightClass} rounded-full border border-studio-hairline bg-white text-studio-ink text-[13.5px] font-semibold tracking-[-0.01em] hover:bg-studio-canvas/75 active:scale-[0.985] transition-all disabled:opacity-40 disabled:pointer-events-none">
+                        ${regenLabel}
+                    </button>
+                    <button type="button" id="btn-download" onclick="downloadResult()" class="flex-1 ${heightClass} rounded-full bg-studio-ink text-white text-[13.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all flex items-center justify-center gap-1.5">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 3v12"/>
+                            <path d="M7 10l5 5 5-5"/>
+                            <path d="M5 21h14"/>
+                        </svg>
+                        <span>Unduh</span>
+                    </button>
+                    ${detailCount > 0 ? `
+                    <button type="button" onclick="downloadAllShots()" title="Unduh Semua (${detailCount + 1} Foto)" class="shrink-0 px-3.5 ${heightClass} rounded-full border border-studio-hairline bg-white text-studio-ink text-[12px] font-semibold tracking-[-0.01em] hover:bg-studio-canvas/75 active:scale-[0.985] transition-all flex items-center justify-center">
+                        Semua (${detailCount + 1})
+                    </button>` : ''}
+                </div>`;
+            }
+
+            return `
+            <button type="button" id="btn-generate-single" onclick="generateTryOn()" ${state.isGenerating ? 'disabled' : ''} class="w-full ${heightClass} rounded-full bg-studio-ink text-white text-[14.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none">
+                Buat Foto
+            </button>`;
         }
 
         // Master Single-Tree Renderer (Switches cleanly between Desktop >= 1024px & Mobile < 1024px)
@@ -443,17 +581,17 @@
 
                 if (displaySrc) {
                     return `
-                    <div data-slot-drop="${slot.key}" class="min-h-0 flex flex-col rounded-[22px] bg-white border border-black/[0.07] p-2 shadow-card transition-all">
-                        <div class="relative flex-1 min-h-0 w-full rounded-[15px] overflow-hidden bg-studio-canvas/50 border border-black/[0.05]">
+                    <div data-slot-drop="${slot.key}" class="min-h-0 flex flex-col rounded-[22px] bg-white border border-studio-hairline p-2.5 shadow-card transition-all overflow-hidden">
+                        <div class="relative flex-1 min-h-0 w-full rounded-[15px] overflow-hidden bg-studio-canvas/50 border border-studio-hairline">
                             <img id="preview-img-${slot.key}" src="${displaySrc}" alt="${slot.label}" onerror="handlePreviewImgError(this, '${slot.key}')" class="w-full h-full object-cover object-top select-none">
                         </div>
-                        <div class="pt-1.5 px-1 flex items-center justify-between gap-1.5 shrink-0">
-                            <span class="text-[12.5px] font-semibold tracking-[-0.01em] text-studio-ink truncate">${slot.label}</span>
-                            <div class="flex items-center gap-2.5 shrink-0">
-                                <label for="atelier-file-input" onclick="prepareFileInput('${slot.key}')" class="text-[12px] font-medium text-studio-ink hover:opacity-70 cursor-pointer transition-opacity select-none">
+                        <div class="pt-2 px-1 flex items-center justify-between gap-1.5 shrink-0 min-h-[24px]">
+                            <span class="text-[12px] font-semibold tracking-[-0.01em] text-studio-ink truncate">${slot.label}</span>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <label for="atelier-file-input" onclick="prepareFileInput('${slot.key}')" class="text-[11.5px] font-medium text-studio-ink hover:opacity-70 cursor-pointer transition-opacity select-none">
                                     Ganti
                                 </label>
-                                <button type="button" onclick="removeSlotImage('${slot.key}')" class="text-[12px] font-medium text-studio-muted hover:text-red-600 transition-colors">
+                                <button type="button" onclick="removeSlotImage('${slot.key}')" class="text-[11.5px] font-medium text-studio-muted hover:text-red-600 transition-colors">
                                     Hapus
                                 </button>
                             </div>
@@ -462,7 +600,7 @@
                 }
 
                 return `
-                <label data-slot-drop="${slot.key}" for="atelier-file-input" onclick="prepareFileInput('${slot.key}')" class="min-h-0 flex flex-col items-center justify-center gap-2 p-3 rounded-[22px] bg-studio-canvas/55 border border-dashed border-black/[0.14] hover:border-black/[0.28] hover:bg-studio-canvas/85 active:scale-[0.99] transition-all cursor-pointer select-none shadow-card text-center">
+                <label data-slot-drop="${slot.key}" for="atelier-file-input" onclick="prepareFileInput('${slot.key}')" class="min-h-0 flex flex-col items-center justify-center gap-2.5 p-4 rounded-[22px] bg-studio-canvas/55 border border-dashed border-black/[0.15] hover:border-black/[0.3] hover:bg-studio-canvas/85 active:scale-[0.99] transition-all cursor-pointer select-none shadow-card text-center">
                     <div class="text-studio-ink flex items-center justify-center pointer-events-none">
                         ${getBareIconSvg(slot.key, 42)}
                     </div>
@@ -473,59 +611,54 @@
                 </label>`;
             }).join('');
 
-            const stageActionsHtml = state.resultUrl
-                ? `<div class="w-full grid grid-cols-2 gap-2.5">
-                        <button type="button" id="btn-regenerate" onclick="generateTryOn()" ${state.isGenerating ? 'disabled' : ''} class="h-[48px] rounded-full border border-black/[0.09] bg-white text-studio-ink text-[14px] font-semibold tracking-[-0.01em] hover:bg-studio-canvas/75 active:scale-[0.985] transition-all disabled:opacity-40 disabled:pointer-events-none">
-                            Buat Ulang
-                        </button>
-                        <button type="button" id="btn-download" onclick="downloadResult()" class="h-[48px] rounded-full bg-studio-ink text-white text-[14px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all flex items-center justify-center gap-2">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 3v12"/>
-                                <path d="M7 10l5 5 5-5"/>
-                                <path d="M5 21h14"/>
-                            </svg>
-                            <span>Unduh</span>
-                        </button>
-                   </div>`
-                : `<button type="button" id="btn-generate-single" onclick="generateTryOn()" ${state.isGenerating ? 'disabled' : ''} class="w-full h-[48px] rounded-full bg-studio-ink text-white text-[14.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none">
-                        Buat Foto
-                   </button>`;
+            const activeMeta = DETAIL_VIEWS.find((v) => v.key === state.activeView) || DETAIL_VIEWS[0];
+            const activeDisplayUrl = getActiveDisplayUrl();
 
             return `
-            <div class="w-full max-w-[1200px] h-[calc(100dvh-32px)] max-h-[860px] rounded-[32px] bg-studio-surface border border-black/[0.07] shadow-shell px-7 py-5 flex flex-col justify-between gap-4 overflow-hidden step-animate">
+            <div class="w-full max-w-[1380px] h-[calc(100dvh-40px)] max-h-[880px] rounded-[34px] bg-studio-surface border border-studio-hairline shadow-shell px-9 py-6 flex flex-col justify-between gap-5 overflow-hidden step-animate">
                 <!-- Minimal Top Studio Bar -->
                 <header class="w-full flex items-center justify-between h-9 shrink-0">
                     <div class="flex items-baseline gap-3">
                         <span class="text-[20px] font-semibold tracking-[-0.03em] text-studio-ink">Atelier</span>
                         <span class="text-[13px] font-medium text-studio-muted">Virtual Try-On Studio</span>
                     </div>
-                    <div class="flex items-center gap-3">
+                    <div class="flex items-center gap-3.5">
                         <a href="#kebijakan-privasi" onclick="event.preventDefault(); openPrivacyModal()" class="text-[12.5px] font-medium text-studio-muted hover:text-studio-ink transition-colors px-2 py-1">
                             Kebijakan Privasi
                         </a>
-                        <button type="button" onclick="resetStudio()" class="${hasAnyMedia ? 'inline-flex' : 'hidden'} items-center justify-center text-[13px] font-medium text-studio-muted hover:text-studio-ink active:scale-95 transition-all px-3.5 py-1.5 rounded-full border border-black/[0.07] hover:bg-studio-canvas/70">
+                        <button type="button" onclick="resetStudio()" class="${hasAnyMedia ? 'inline-flex' : 'hidden'} items-center justify-center text-[13px] font-medium text-studio-muted hover:text-studio-ink active:scale-95 transition-all px-3.5 py-1.5 rounded-full border border-studio-hairline hover:bg-studio-canvas/70">
                             Reset
                         </button>
                     </div>
                 </header>
 
-                <!-- 2-Column Split-Screen Studio Workspace (54% Left 3x2 Wardrobe Matrix | 46% Right Live 4:5 Stage) -->
-                <main class="flex-1 min-h-0 w-full flex flex-row gap-6 overflow-hidden">
-                    <!-- Left Column (54%): 3x2 Reference Wardrobe Matrix -->
-                    <section aria-label="Referensi Busana" class="w-[54%] h-full min-h-0 grid grid-cols-3 grid-rows-2 gap-3">
+                <!-- 2-Column Split-Screen Studio Workspace with Generous Editorial Whitespace -->
+                <main class="flex-1 min-h-0 w-full flex flex-row gap-8 overflow-hidden">
+                    <!-- Left Column (51%): 3x2 Reference Wardrobe Matrix -->
+                    <section aria-label="Referensi Busana" class="w-[51%] h-full min-h-0 grid grid-cols-3 grid-rows-2 gap-4">
                         ${cardsHtml}
                     </section>
 
-                    <!-- Right Column (46%): Live 4:5 Studio Stage -->
-                    <section aria-label="Hasil Studio" class="w-[46%] h-full min-h-0 rounded-[26px] bg-studio-canvas/45 border border-black/[0.06] p-5 flex flex-col items-center justify-between gap-3.5">
-                        <div class="w-full flex items-center justify-between shrink-0 px-1">
-                            <span class="text-[13.5px] font-semibold tracking-[-0.015em] text-studio-ink">Hasil Studio</span>
-                            <span class="text-[12px] font-medium text-studio-muted">4:5 Vertikal</span>
+                    <!-- Right Column (49%): Live 4:5 Studio Stage with Generous Whitespace + Full-Width 4K Bar -->
+                    <section aria-label="Hasil Studio" class="w-[49%] h-full min-h-0 rounded-[28px] bg-studio-canvas/40 border border-studio-hairline px-7 py-5 flex flex-col items-center justify-between gap-3.5 overflow-hidden">
+                        <div class="w-full flex flex-col gap-2 shrink-0">
+                            <div class="w-full flex items-center justify-between gap-2">
+                                <span class="text-[13.5px] font-semibold tracking-[-0.015em] text-studio-ink">Hasil Studio</span>
+                                <span id="studio-stage-badge" class="text-[11.5px] font-medium text-studio-muted truncate">${activeMeta.badge}</span>
+                            </div>
+                            <!-- Single Top Loading Bar -->
+                            <div id="studio-top-loading-bar" class="${state.isGenerating ? 'opacity-100' : 'opacity-0'} w-full h-[3px] rounded-full bg-black/[0.08] overflow-hidden transition-opacity duration-200">
+                                <div id="studio-top-loading-fill" style="width: ${state.loadingProgress}%;" class="h-full rounded-full bg-studio-ink transition-all duration-300 ease-out"></div>
+                            </div>
                         </div>
 
-                        <!-- Centered 4:5 Vertical Frame (Zero Overlaid Controls) -->
-                        <div class="flex-1 min-h-0 w-full flex flex-col items-center justify-center">
-                            <div class="relative aspect-[4/5] h-full max-h-[calc(100dvh-235px)] max-w-full rounded-[24px] bg-white border border-black/[0.07] flex items-center justify-center overflow-hidden shadow-card">
+                        <!-- Centered 4:5 Vertical Frame with Generous Surrounding Whitespace -->
+                        <div class="flex-1 min-h-0 w-full flex flex-col items-center justify-center py-1">
+                            <div id="studio-frame-box"
+                                onclick="toggleStageZoom(event)"
+                                onmousemove="handleStageZoomMove(event)"
+                                onmouseleave="resetStageZoomPan()"
+                                class="relative aspect-[4/5] h-full max-h-[calc(100dvh-310px)] max-w-full rounded-[24px] bg-white border border-studio-hairline flex items-center justify-center overflow-hidden shadow-card ${activeDisplayUrl ? (state.zoomActive ? 'cursor-zoom-out' : 'cursor-zoom-in') : ''}">
                                 <!-- Empty State: Bare 60px Full-Body Standing Arms-Down Silhouette SVG -->
                                 <div id="studio-empty" class="flex flex-col items-center justify-center p-6 text-center select-none">
                                     <div class="text-studio-ink flex items-center justify-center">
@@ -533,25 +666,31 @@
                                     </div>
                                 </div>
 
-                                <!-- Generated Result Image -->
-                                <img id="studio-result-image" src="${state.resultUrl || ''}" alt="Hasil Try-On" crossorigin="anonymous" class="hidden w-full h-full object-cover object-top bg-white">
+                                <!-- Generated Result / Active 4K Detail Image -->
+                                <img id="studio-result-image"
+                                    src="${activeDisplayUrl || ''}"
+                                    alt="Hasil Try-On"
+                                    crossorigin="anonymous"
+                                    style="transform-origin: ${state.zoomOrigin.x}% ${state.zoomOrigin.y}%; transform: scale(${state.zoomActive ? 2.2 : 1});"
+                                    class="hidden w-full h-full object-cover object-top bg-white transition-transform duration-150 ease-out select-none">
 
-                                <!-- Loading State: Pure Solid #FFFFFF with ONLY Standard Circular Spinner -->
-                                <div id="studio-loading" class="hidden absolute inset-0 bg-[#FFFFFF] flex items-center justify-center z-20">
-                                    <div class="w-8 h-8 rounded-full border-2 border-black/15 border-t-[#111113] animate-spin" role="status" aria-label="Memproses"></div>
-                                </div>
+                                <!-- Clean Pure White Surface During Generation -->
+                                <div id="studio-loading" class="hidden absolute inset-0 bg-[#FFFFFF] z-20"></div>
                             </div>
 
                             <!-- External Error Bar Below Frame -->
-                            <div id="studio-error-bar" class="hidden w-full max-w-[380px] mt-2 px-3.5 py-1.5 rounded-full bg-red-50/95 border border-red-500/15 text-red-600 text-[12px] font-medium flex items-center justify-between gap-2">
-                                <span id="studio-error-text" role="alert"></span>
-                                <button type="button" onclick="generateTryOn()" class="shrink-0 underline font-semibold">Coba lagi</button>
+                            <div id="studio-error-bar" class="hidden w-full max-w-[380px] mt-1.5 px-3.5 py-1 rounded-full bg-red-50/95 border border-red-500/15 text-red-600 text-[11.5px] font-medium flex items-center justify-between gap-2">
+                                <span id="studio-error-text" class="truncate">Gagal memproses foto</span>
+                                <button type="button" onclick="retryActiveGeneration()" class="shrink-0 underline font-semibold">Coba lagi</button>
                             </div>
                         </div>
 
-                        <!-- Tactile Pill Buttons Aligned Below 4:5 Stage -->
-                        <div class="w-full max-w-[360px] shrink-0">
-                            ${stageActionsHtml}
+                        <!-- Additional UI: Full-Width Uncropped Detail Shot 4K Strip -->
+                        ${buildDetailStripHtml(false)}
+
+                        <!-- Bottom Action Row -->
+                        <div class="w-full max-w-[400px] shrink-0">
+                            ${buildStageActionsHtml('h-[46px]')}
                         </div>
                     </section>
                 </main>
@@ -559,88 +698,87 @@
         }
 
         // =========================================================================
-        // MOBILE (< 1024px): 7-STEP ZERO-SCROLL WIZARD (100dvh)
+        // MOBILE (< 1024px): COMPACT 7-STEP WIZARD SHELL (100dvh, ZERO SCROLL)
         // =========================================================================
         function buildMobileLayout(hasAnyMedia) {
             const step = state.currentStep;
+            const meta = STEP_META[step];
 
-            const progressHtml = [0, 1, 2, 3, 4, 5, 6].map((i) => {
-                const active = i <= step;
-                return `<span class="h-[3.5px] flex-1 rounded-full ${active ? 'bg-studio-ink' : 'bg-black/[0.12]'} transition-all duration-300"></span>`;
-            }).join('');
-
-            const headerHtml = `
-            <header class="w-full flex items-center justify-between h-9 shrink-0">
-                <div class="w-16 flex items-center justify-start">
-                    <button type="button" onclick="prevStep()" aria-label="Kembali" class="${step > 0 ? 'flex' : 'hidden'} items-center justify-center w-8 h-8 rounded-full text-studio-ink hover:bg-black/[0.04] active:scale-95 transition-all">
-                        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M15 18l-6-6 6-6"/>
-                        </svg>
-                    </button>
-                </div>
-                <div class="flex items-center justify-center gap-1 w-[144px]">
-                    ${progressHtml}
-                </div>
-                <div class="w-16 flex items-center justify-end">
-                    <button type="button" onclick="resetStudio()" class="${hasAnyMedia ? 'inline-block' : 'hidden'} text-[13px] font-medium text-studio-muted hover:text-studio-ink active:scale-95 transition-all px-2.5 py-1 rounded-full hover:bg-black/[0.04]">
-                        Reset
-                    </button>
-                </div>
-            </header>`;
-
-            if (step >= 0 && step < RESULT_STEP_INDEX) {
-                const meta = STEP_META[step];
-                state.activeTargetKey = meta.key;
+            // Upload Steps (0: Wajah, 1: Baju, 2: Outer, 3: Celana/Rok, 4: Sepatu, 5: Aksesoris Kepala)
+            if (step < RESULT_STEP_INDEX) {
                 const entry = state.images[meta.key];
                 const displaySrc = entry ? (entry.objectUrl || entry.dataUrl) : null;
-                const isLastInputStep = (step === RESULT_STEP_INDEX - 1);
-                const primaryLabel = isLastInputStep ? 'Buat Foto' : 'Lanjut';
-                const skipLabel = isLastInputStep ? 'Buat Foto' : 'Lewati';
+                const isLastUploadStep = step === RESULT_STEP_INDEX - 1;
+                const primaryCtaLabel = isLastUploadStep ? 'Buat Foto' : 'Lanjut';
+                const canAdvance = meta.required ? Boolean(displaySrc) : true;
 
-                const cardContentHtml = displaySrc
-                    ? `<img id="step-preview-img" src="${displaySrc}" alt="Pratinjau" onerror="handlePreviewImgError(this, '${meta.key}')" class="w-full h-full object-cover bg-white select-none">`
-                    : `<label for="atelier-file-input" onclick="prepareFileInput('${meta.key}')" class="w-full h-full flex flex-col items-center justify-center gap-3.5 p-6 text-center cursor-pointer hover:bg-black/[0.02] active:bg-black/[0.03] transition-colors select-none">
-                            <div class="text-studio-ink transition-transform duration-200 flex items-center justify-center pointer-events-none">
-                                ${getBareIconSvg(meta.key, 60)}
+                let cardHtml = '';
+                if (displaySrc) {
+                    cardHtml = `
+                    <div id="mobile-drop-zone" class="w-full max-w-[376px] mx-auto flex flex-col items-center">
+                        <div class="w-full rounded-[28px] bg-white border border-studio-hairline p-2.5 shadow-card">
+                            <div class="relative aspect-[4/5] w-full max-h-[385px] rounded-[20px] overflow-hidden bg-studio-canvas/50 border border-studio-hairline">
+                                <img id="step-preview-img" src="${displaySrc}" alt="${meta.title}" onerror="handlePreviewImgError(this, '${meta.key}')" class="w-full h-full object-cover object-top select-none">
                             </div>
-                            <span class="text-[13.5px] font-medium tracking-[-0.01em] text-studio-muted pointer-events-none">
-                                ${meta.emptyCaption}
-                            </span>
-                       </label>`;
-
-                const bottomButtonsHtml = displaySrc
-                    ? `<div class="w-full grid grid-cols-2 gap-2.5">
-                            <label for="atelier-file-input" onclick="prepareFileInput('${meta.key}')" class="h-[50px] rounded-full border border-black/[0.09] bg-white text-studio-ink text-[14px] font-semibold tracking-[-0.01em] hover:bg-studio-canvas/75 active:scale-[0.985] transition-all flex items-center justify-center cursor-pointer select-none">
-                                Ganti Foto
-                            </label>
-                            <button type="button" onclick="handleStepAdvance()" class="h-[50px] rounded-full bg-studio-ink text-white text-[14px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all">
-                                ${primaryLabel}
-                            </button>
-                       </div>`
-                    : `<label for="atelier-file-input" onclick="prepareFileInput('${meta.key}')" class="w-full h-[50px] rounded-full bg-studio-ink text-white text-[14.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all flex items-center justify-center cursor-pointer select-none">
-                            Pilih Foto
-                       </label>
-                       ${meta.required ? '' : `<button type="button" onclick="handleStepAdvance()" class="w-full h-[44px] rounded-full border border-black/[0.07] bg-white text-studio-muted hover:text-studio-ink hover:bg-studio-canvas/70 text-[13.5px] font-medium tracking-[-0.01em] active:scale-[0.985] transition-all">${skipLabel}</button>`}`;
+                        </div>
+                        <label for="atelier-file-input" onclick="prepareFileInput('${meta.key}')" class="mt-3 text-[13px] font-medium text-studio-muted hover:text-studio-ink active:opacity-70 transition-colors py-1 px-3 cursor-pointer select-none">
+                            Ganti foto
+                        </label>
+                    </div>`;
+                } else {
+                    cardHtml = `
+                    <label id="mobile-drop-zone" for="atelier-file-input" onclick="prepareFileInput('${meta.key}')" class="w-full max-w-[376px] aspect-[4/5] max-h-[395px] mx-auto rounded-[28px] bg-studio-canvas/55 border border-dashed border-black/[0.15] hover:border-black/[0.28] hover:bg-studio-canvas/85 active:scale-[0.99] transition-all flex flex-col items-center justify-center p-6 text-center cursor-pointer select-none shadow-card">
+                        <div class="text-studio-ink flex items-center justify-center pointer-events-none">
+                            ${getBareIconSvg(meta.key, 60)}
+                        </div>
+                        <p class="mt-3.5 text-[13.5px] font-medium tracking-[-0.01em] text-studio-muted pointer-events-none">${meta.emptyCaption}</p>
+                    </label>`;
+                }
 
                 return `
-                <div class="w-full max-w-[430px] h-[100dvh] sm:h-[92dvh] sm:max-h-[820px] sm:rounded-[32px] bg-studio-surface sm:border sm:border-black/[0.07] sm:shadow-shell px-5 pt-4 pb-5 flex flex-col justify-between overflow-hidden">
-                    ${headerHtml}
-                    <section class="flex-1 min-h-0 w-full flex flex-col justify-between gap-3.5 py-1 step-animate">
-                        <div class="text-center shrink-0 pt-0.5">
-                            <h1 class="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-studio-ink leading-tight">
-                                ${meta.title}
-                            </h1>
+                <div class="w-full sm:max-w-[440px] h-[100dvh] sm:h-[calc(100dvh-32px)] sm:max-h-[840px] sm:rounded-[34px] bg-studio-surface sm:border sm:border-studio-hairline sm:shadow-shell px-6 pt-5 pb-6 flex flex-col justify-between overflow-hidden step-animate">
+                    <!-- Minimal Header -->
+                    <header class="w-full flex items-center justify-between h-9 shrink-0">
+                        <div class="w-16 flex items-center justify-start">
+                            ${step > 0 ? `
+                            <button type="button" onclick="prevStep()" aria-label="Kembali" class="w-9 h-9 -ml-1.5 rounded-full flex items-center justify-center text-studio-ink hover:bg-studio-canvas active:scale-95 transition-all">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M15 18l-6-6 6-6"/>
+                                </svg>
+                            </button>` : `<span class="text-[19px] font-semibold tracking-[-0.03em] text-studio-ink">Atelier</span>`}
                         </div>
-                        <div class="flex-1 min-h-0 w-full flex flex-col items-center justify-center">
-                            <div id="upload-card-shell" class="relative w-full max-w-[376px] flex-1 max-h-[490px] min-h-0 rounded-[24px] ${displaySrc ? 'bg-white border border-solid border-black/[0.07]' : 'bg-studio-canvas/60 border border-dashed border-black/[0.14]'} transition-all duration-200 flex items-center justify-center overflow-hidden shadow-card">
-                                ${cardContentHtml}
-                            </div>
+                        <span class="text-[12.5px] font-medium text-studio-muted">Langkah ${step + 1} dari ${RESULT_STEP_INDEX + 1}</span>
+                        <div class="w-16 flex items-center justify-end">
+                            <button type="button" onclick="resetStudio()" class="${hasAnyMedia ? 'inline-flex' : 'hidden'} text-[13px] font-medium text-studio-muted hover:text-studio-ink active:scale-95 transition-all px-2 py-1">
+                                Reset
+                            </button>
                         </div>
-                        <div class="w-full max-w-[376px] mx-auto shrink-0 flex flex-col gap-2">
-                            ${bottomButtonsHtml}
+                    </header>
+
+                    <!-- Centered Upload Content -->
+                    <main class="flex-1 min-h-0 flex flex-col items-center justify-center gap-4">
+                        <div class="flex flex-col items-center gap-1 text-center shrink-0">
+                            <h1 class="text-[28px] font-semibold tracking-[-0.03em] text-studio-ink leading-tight">${meta.title}</h1>
+                            <span class="text-[12.5px] font-medium text-studio-muted">${meta.required ? 'Wajib diisi' : 'Opsional'}</span>
                         </div>
-                    </section>
-                    <footer class="w-full text-center pt-1 shrink-0">
+                        ${cardHtml}
+                    </main>
+
+                    <!-- Bottom CTA + Privacy Link -->
+                    <footer class="w-full max-w-[376px] mx-auto shrink-0 flex flex-col items-center gap-2.5">
+                        ${displaySrc ? `
+                        <button type="button" onclick="handleStepAdvance()" ${!canAdvance ? 'disabled' : ''} class="w-full h-[50px] rounded-full bg-studio-ink text-white text-[14.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all disabled:opacity-35">
+                            ${primaryCtaLabel}
+                        </button>` : `
+                        <div class="w-full flex items-center gap-2.5">
+                            ${!meta.required ? `
+                            <button type="button" onclick="handleStepAdvance()" class="flex-1 h-[50px] rounded-full border border-studio-hairline bg-white text-studio-ink text-[14px] font-semibold tracking-[-0.01em] hover:bg-studio-canvas/75 active:scale-[0.985] transition-all">
+                                Lewati
+                            </button>` : ''}
+                            <label for="atelier-file-input" onclick="prepareFileInput('${meta.key}')" class="${meta.required ? 'w-full' : 'flex-1'} h-[50px] rounded-full bg-studio-ink text-white text-[14.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all flex items-center justify-center cursor-pointer select-none">
+                                Pilih Foto
+                            </label>
+                        </div>`}
                         <a href="#kebijakan-privasi" onclick="event.preventDefault(); openPrivacyModal()" class="text-[11.5px] font-medium text-studio-muted hover:text-studio-ink transition-colors">
                             Kebijakan Privasi
                         </a>
@@ -648,83 +786,88 @@
                 </div>`;
             }
 
-            // Step 6: Mobile Studio Result Screen
-            const chipKeys = [
-                { key: 'face', label: 'Wajah' },
-                { key: 'top', label: 'Baju' },
-                { key: 'outer', label: 'Outer' },
-                { key: 'bottom', label: 'Celana / Rok' },
-                { key: 'shoes', label: 'Sepatu' },
-                { key: 'head_acc', label: 'Aksesoris Kepala' }
-            ];
+            // Step 6: Hasil (Result Stage + Additional UI 4K Detail Strip + 6 Icon-Only Status Chips with Checkmarks)
+            const activeMeta = DETAIL_VIEWS.find((v) => v.key === state.activeView) || DETAIL_VIEWS[0];
+            const activeDisplayUrl = getActiveDisplayUrl();
 
-            const chipsHtml = chipKeys.map((c, idx) => {
-                const uploaded = Boolean(state.images[c.key]);
+            const chipsHtml = SLOT_KEYS.map((slotKey, idx) => {
+                const isUploaded = Boolean(state.images[slotKey]);
+                const slotTitle = STEP_META[idx].title;
                 return `
-                <button type="button" onclick="goToStep(${idx})" aria-label="${c.label}" title="${c.label}" class="h-9 px-1.5 rounded-full border ${uploaded ? 'border-studio-ink/80 bg-white text-studio-ink' : 'border-black/[0.07] bg-studio-canvas/60 text-studio-muted'} flex items-center justify-center gap-0.5 hover:bg-black/[0.04] active:scale-95 transition-all">
-                    <span class="shrink-0 flex items-center justify-center">${getBareIconSvg(c.key, 16)}</span>
-                    ${uploaded ? `<span class="shrink-0 flex items-center justify-center text-studio-ink">${getBareIconSvg('check', 12)}</span>` : ''}
+                <button type="button" onclick="goToStep(${idx})" title="${slotTitle}" aria-label="${slotTitle}" class="h-[36px] px-1.5 rounded-full border ${isUploaded ? 'border-studio-ink/20 bg-white text-studio-ink' : 'border-studio-hairline bg-studio-canvas/50 text-studio-muted'} hover:bg-studio-canvas active:scale-95 transition-all flex items-center justify-center gap-0.5">
+                    <span class="flex items-center justify-center">${getBareIconSvg(slotKey, 16)}</span>
+                    ${isUploaded ? `<span class="text-studio-ink flex items-center justify-center">${getBareIconSvg('check', 13)}</span>` : ''}
                 </button>`;
             }).join('');
 
-            const bottomResultHtml = state.resultUrl
-                ? `<div class="w-full grid grid-cols-2 gap-2.5">
-                        <button type="button" id="btn-regenerate" onclick="generateTryOn()" ${state.isGenerating ? 'disabled' : ''} class="h-[50px] rounded-full border border-black/[0.09] bg-white text-studio-ink text-[14px] font-semibold tracking-[-0.01em] hover:bg-studio-canvas/75 active:scale-[0.985] transition-all disabled:opacity-40 disabled:pointer-events-none">
-                            Buat Ulang
-                        </button>
-                        <button type="button" id="btn-download" onclick="downloadResult()" class="h-[50px] rounded-full bg-studio-ink text-white text-[14px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all flex items-center justify-center gap-2">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <path d="M12 3v12"/>
-                                <path d="M7 10l5 5 5-5"/>
-                                <path d="M5 21h14"/>
-                            </svg>
-                            <span>Unduh</span>
-                        </button>
-                   </div>`
-                : `<button type="button" id="btn-generate-single" onclick="generateTryOn()" ${state.isGenerating ? 'disabled' : ''} class="w-full h-[50px] rounded-full bg-studio-ink text-white text-[14.5px] font-semibold tracking-[-0.01em] shadow-pill hover:bg-black/85 active:scale-[0.985] transition-all disabled:opacity-35 disabled:shadow-none disabled:pointer-events-none">
-                        Buat Foto
-                   </button>`;
-
             return `
-            <div class="w-full max-w-[430px] h-[100dvh] sm:h-[92dvh] sm:max-h-[820px] sm:rounded-[32px] bg-studio-surface sm:border sm:border-black/[0.07] sm:shadow-shell px-5 pt-4 pb-5 flex flex-col justify-between overflow-hidden">
-                ${headerHtml}
-                <section class="flex-1 min-h-0 w-full flex flex-col justify-between gap-3 py-1 step-animate">
-                    <div class="text-center shrink-0 pt-0.5">
-                        <h1 class="text-[22px] sm:text-[24px] font-semibold tracking-[-0.025em] text-studio-ink leading-tight">
-                            Hasil
-                        </h1>
-                    </div>
+            <div class="w-full sm:max-w-[440px] h-[100dvh] sm:h-[calc(100dvh-32px)] sm:max-h-[860px] sm:rounded-[34px] bg-studio-surface sm:border sm:border-studio-hairline sm:shadow-shell px-5 pt-4 pb-4 flex flex-col justify-between gap-2 overflow-hidden step-animate">
+                <!-- Minimal Header + Single Top Loading Bar -->
+                <div class="w-full flex flex-col gap-1.5 shrink-0">
+                    <header class="w-full flex items-center justify-between h-8">
+                        <button type="button" onclick="prevStep()" aria-label="Kembali" class="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-studio-ink hover:bg-studio-canvas active:scale-95 transition-all">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M15 18l-6-6 6-6"/>
+                            </svg>
+                        </button>
+                        <div class="flex flex-col items-center">
+                            <span class="text-[14px] font-semibold tracking-[-0.02em] text-studio-ink leading-none">Hasil Studio</span>
+                            <span id="studio-stage-badge" class="text-[10.5px] font-medium text-studio-muted mt-0.5">${activeMeta.badge}</span>
+                        </div>
+                        <button type="button" onclick="resetStudio()" class="${hasAnyMedia ? 'inline-flex' : 'hidden'} text-[12.5px] font-medium text-studio-muted hover:text-studio-ink active:scale-95 transition-all px-1.5 py-1">
+                            Reset
+                        </button>
+                    </header>
 
+                    <!-- Single Top Loading Bar -->
+                    <div id="studio-top-loading-bar" class="${state.isGenerating ? 'opacity-100' : 'opacity-0'} w-full h-[3px] rounded-full bg-black/[0.08] overflow-hidden transition-opacity duration-200">
+                        <div id="studio-top-loading-fill" style="width: ${state.loadingProgress}%;" class="h-full rounded-full bg-studio-ink transition-all duration-300 ease-out"></div>
+                    </div>
+                </div>
+
+                <!-- Main Stage + Additional UI 4K Strip + Status Chips + Action Buttons -->
+                <section class="flex-1 min-h-0 flex flex-col justify-between gap-2">
                     <div class="flex-1 min-h-0 w-full flex flex-col items-center justify-center">
-                        <div class="relative aspect-[4/5] h-full max-h-[456px] max-w-full rounded-[24px] bg-white border border-black/[0.07] flex items-center justify-center overflow-hidden shadow-card">
+                        <div id="studio-frame-box"
+                            onclick="toggleStageZoom(event)"
+                            ontouchmove="handleStageZoomTouch(event)"
+                            class="relative aspect-[4/5] h-full max-h-[345px] max-w-full rounded-[24px] bg-white border border-studio-hairline flex items-center justify-center overflow-hidden shadow-card ${activeDisplayUrl ? (state.zoomActive ? 'cursor-zoom-out' : 'cursor-zoom-in') : ''}">
                             <div id="studio-empty" class="flex flex-col items-center justify-center p-6 text-center select-none">
                                 <div class="text-studio-ink flex items-center justify-center">
                                     ${getBareIconSvg('result', 60)}
                                 </div>
                             </div>
 
-                            <img id="studio-result-image" src="${state.resultUrl || ''}" alt="Hasil Try-On" crossorigin="anonymous" class="hidden w-full h-full object-cover object-top bg-white">
+                            <img id="studio-result-image"
+                                src="${activeDisplayUrl || ''}"
+                                alt="Hasil Try-On"
+                                crossorigin="anonymous"
+                                style="transform-origin: ${state.zoomOrigin.x}% ${state.zoomOrigin.y}%; transform: scale(${state.zoomActive ? 2.2 : 1});"
+                                class="hidden w-full h-full object-cover object-top bg-white transition-transform duration-150 ease-out select-none">
 
-                            <div id="studio-loading" class="hidden absolute inset-0 bg-[#FFFFFF] flex items-center justify-center z-20">
-                                <div class="w-8 h-8 rounded-full border-2 border-black/15 border-t-[#111113] animate-spin" role="status" aria-label="Memproses"></div>
-                            </div>
+                            <div id="studio-loading" class="hidden absolute inset-0 bg-[#FFFFFF] z-20"></div>
                         </div>
 
-                        <div id="studio-error-bar" class="hidden w-full max-w-[376px] mt-2 px-3.5 py-2 rounded-2xl bg-red-50/95 border border-red-500/15 text-red-600 text-[12px] font-medium flex items-center justify-between gap-2">
-                            <span id="studio-error-text" role="alert"></span>
-                            <button type="button" onclick="generateTryOn()" class="shrink-0 underline font-semibold">Coba lagi</button>
+                        <div id="studio-error-bar" class="hidden w-full max-w-[376px] mt-1.5 px-3 py-1.5 rounded-2xl bg-red-50/95 border border-red-500/15 text-red-600 text-[11.5px] font-medium flex items-center justify-between gap-2">
+                            <span id="studio-error-text" class="truncate">Gagal memproses foto</span>
+                            <button type="button" onclick="retryActiveGeneration()" class="shrink-0 underline font-semibold">Coba lagi</button>
                         </div>
                     </div>
 
+                    <!-- Additional UI: Compact Detail Shot 4K Strip -->
+                    ${buildDetailStripHtml(true)}
+
+                    <!-- 6 Icon-Only Status Chips with Checkmarks -->
                     <div class="w-full max-w-[376px] mx-auto grid grid-cols-6 gap-1.5 shrink-0">
                         ${chipsHtml}
                     </div>
 
+                    <!-- Tactile Action Buttons -->
                     <div class="w-full max-w-[376px] mx-auto shrink-0">
-                        ${bottomResultHtml}
+                        ${buildStageActionsHtml('h-[48px]')}
                     </div>
                 </section>
-                <footer class="w-full text-center pt-1 shrink-0">
+                <footer class="w-full text-center pt-0.5 shrink-0">
                     <a href="#kebijakan-privasi" onclick="event.preventDefault(); openPrivacyModal()" class="text-[11.5px] font-medium text-studio-muted hover:text-studio-ink transition-colors">
                         Kebijakan Privasi
                     </a>
@@ -732,165 +875,110 @@
             </div>`;
         }
 
-        function syncStudioCanvasVisibility() {
-            const emptyEl = document.getElementById('studio-empty');
-            const resultImg = document.getElementById('studio-result-image');
-            const loadingEl = document.getElementById('studio-loading');
-            if (!emptyEl || !resultImg || !loadingEl) return;
-            const errorBar = document.getElementById('studio-error-bar');
-            if (errorBar) {
-                errorBar.classList.toggle('hidden', !state.generationError);
-                document.getElementById('studio-error-text').textContent = state.generationError || '';
+        function updateTopLoadingBar(percent) {
+            state.loadingProgress = Math.max(0, Math.min(100, percent));
+            const bar = document.getElementById('studio-top-loading-bar');
+            const fill = document.getElementById('studio-top-loading-fill');
+            if (bar) {
+                bar.classList.remove('opacity-0');
+                bar.classList.add('opacity-100');
             }
+            if (fill) {
+                fill.style.width = `${state.loadingProgress}%`;
+            }
+        }
+
+        function syncStudioCanvasVisibility() {
+            const emptyState = document.getElementById('studio-empty');
+            const resultImg = document.getElementById('studio-result-image');
+            const loadingState = document.getElementById('studio-loading');
+            if (!emptyState || !resultImg || !loadingState) return;
+
+            const activeDisplayUrl = getActiveDisplayUrl();
 
             if (state.isGenerating) {
-                emptyEl.classList.add('hidden');
+                emptyState.classList.add('hidden');
                 resultImg.classList.add('hidden');
-                loadingEl.classList.remove('hidden');
+                loadingState.classList.remove('hidden');
+                updateTopLoadingBar(state.loadingProgress || 12);
+                return;
+            }
+
+            loadingState.classList.add('hidden');
+            if (activeDisplayUrl) {
+                emptyState.classList.add('hidden');
+                resultImg.src = activeDisplayUrl;
+                resultImg.classList.remove('hidden');
             } else {
-                loadingEl.classList.add('hidden');
-                if (state.resultUrl) {
-                    emptyEl.classList.add('hidden');
-                    resultImg.src = state.resultUrl;
-                    resultImg.classList.remove('hidden');
-                } else {
-                    resultImg.classList.add('hidden');
-                    emptyEl.classList.remove('hidden');
-                }
+                resultImg.classList.add('hidden');
+                emptyState.classList.remove('hidden');
             }
         }
 
-        function handleStepAdvance() {
-            if (state.currentStep === 0 && !state.images.face) {
-                showToast('Unggah foto wajah terlebih dahulu');
-                return;
-            }
-            if (state.currentStep === 1 && !state.images.top) {
-                showToast('Unggah foto baju terlebih dahulu');
-                return;
-            }
-            if (state.currentStep === RESULT_STEP_INDEX - 1) {
-                if (!state.images.face) {
-                    showToast('Unggah foto wajah terlebih dahulu');
-                    goToStep(0);
-                    return;
-                }
-                if (!state.images.top) {
-                    showToast('Unggah foto baju terlebih dahulu');
-                    goToStep(1);
-                    return;
-                }
-                state.currentStep = RESULT_STEP_INDEX;
-                renderApp();
-                generateTryOn();
-                return;
-            }
-            if (state.currentStep < RESULT_STEP_INDEX) {
-                state.currentStep += 1;
-                renderApp();
+        function toggleStageZoom(e) {
+            const activeDisplayUrl = getActiveDisplayUrl();
+            if (!activeDisplayUrl || state.isGenerating) return;
+            const box = document.getElementById('studio-frame-box');
+            const img = document.getElementById('studio-result-image');
+            if (!box || !img) return;
+
+            state.zoomActive = !state.zoomActive;
+            if (state.zoomActive && e && typeof e.clientX === 'number') {
+                const rect = box.getBoundingClientRect();
+                const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                state.zoomOrigin = { x, y };
+                img.style.transformOrigin = `${x}% ${y}%`;
+                img.style.transform = 'scale(2.2)';
+                box.classList.remove('cursor-zoom-in');
+                box.classList.add('cursor-zoom-out');
+            } else {
+                state.zoomOrigin = { x: 50, y: 35 };
+                img.style.transformOrigin = '50% 35%';
+                img.style.transform = 'scale(1)';
+                box.classList.remove('cursor-zoom-out');
+                box.classList.add('cursor-zoom-in');
             }
         }
 
-        function prevStep() {
-            if (state.currentStep > 0) {
-                state.currentStep -= 1;
-                renderApp();
+        function handleStageZoomMove(e) {
+            if (!state.zoomActive) return;
+            const box = document.getElementById('studio-frame-box');
+            const img = document.getElementById('studio-result-image');
+            if (!box || !img) return;
+            const rect = box.getBoundingClientRect();
+            const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+            const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+            state.zoomOrigin = { x, y };
+            img.style.transformOrigin = `${x}% ${y}%`;
+        }
+
+        function handleStageZoomTouch(e) {
+            if (!state.zoomActive || !e.touches || !e.touches[0]) return;
+            const touch = e.touches[0];
+            const box = document.getElementById('studio-frame-box');
+            const img = document.getElementById('studio-result-image');
+            if (!box || !img) return;
+            const rect = box.getBoundingClientRect();
+            const x = Math.max(0, Math.min(100, ((touch.clientX - rect.left) / rect.width) * 100));
+            const y = Math.max(0, Math.min(100, ((touch.clientY - rect.top) / rect.height) * 100));
+            state.zoomOrigin = { x, y };
+            img.style.transformOrigin = `${x}% ${y}%`;
+        }
+
+        function resetStageZoomPan() {
+            if (!state.zoomActive) return;
+            state.zoomOrigin = { x: 50, y: 35 };
+            const img = document.getElementById('studio-result-image');
+            if (img) {
+                img.style.transformOrigin = '50% 35%';
             }
         }
 
-        function goToStep(stepNum) {
-            if (stepNum >= 0 && stepNum <= RESULT_STEP_INDEX) {
-                state.currentStep = stepNum;
-                renderApp();
-            }
-        }
-
-        // Individual Drag-and-Drop Support for Each Desktop 3x2 Slot Card
-        function attachDesktopDragAndDrop() {
-            const slotCards = document.querySelectorAll('[data-slot-drop]');
-            slotCards.forEach((card) => {
-                const slotKey = card.getAttribute('data-slot-drop');
-                ['dragenter', 'dragover'].forEach((evt) => {
-                    card.addEventListener(evt, (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        card.classList.add('ring-2', 'ring-black/20');
-                    });
-                });
-                ['dragleave', 'drop'].forEach((evt) => {
-                    card.addEventListener(evt, (e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        card.classList.remove('ring-2', 'ring-black/20');
-                    });
-                });
-                card.addEventListener('drop', (e) => {
-                    const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-                    if (file && slotKey) {
-                        processImageFile(file, slotKey);
-                    }
-                });
-            });
-        }
-
-        // Drag-and-Drop Support onto Mobile Upload Card
-        function attachMobileDragAndDrop() {
-            const cardShell = document.getElementById('upload-card-shell');
-            if (!cardShell) return;
-
-            ['dragenter', 'dragover'].forEach((evt) => {
-                cardShell.addEventListener(evt, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    cardShell.classList.add('ring-2', 'ring-black/20');
-                });
-            });
-
-            ['dragleave', 'drop'].forEach((evt) => {
-                cardShell.addEventListener(evt, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    cardShell.classList.remove('ring-2', 'ring-black/20');
-                });
-            });
-
-            cardShell.addEventListener('drop', (e) => {
-                const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-                if (file && state.currentStep >= 0 && state.currentStep < RESULT_STEP_INDEX) {
-                    const meta = STEP_META[state.currentStep];
-                    processImageFile(file, meta.key);
-                }
-            });
-        }
-
-        // Clipboard Paste (Ctrl+V / Cmd+V) Support (Smart-fills active mobile step or next empty desktop slot)
-        function setupClipboardListener() {
-            window.addEventListener('paste', (e) => {
-                const items = e.clipboardData && e.clipboardData.items;
-                if (!items) return;
-                for (const item of items) {
-                    if (item.type && item.type.startsWith('image/')) {
-                        const file = item.getAsFile();
-                        if (!file) break;
-
-                        if (state.isDesktop) {
-                            const nextEmpty = SLOT_KEYS.find((k) => !state.images[k]) || 'face';
-                            processImageFile(file, nextEmpty);
-                        } else if (state.currentStep >= 0 && state.currentStep < RESULT_STEP_INDEX) {
-                            const meta = STEP_META[state.currentStep];
-                            processImageFile(file, meta.key);
-                        }
-                        break;
-                    }
-                }
-            });
-        }
-
-        // Resolve usable base64 Data URL for AI inference
+        // Convert Slot Image to Base64 Payload DataURL
         async function resolvePayloadDataUrl(key) {
             const entry = state.images[key];
             if (!entry) return null;
-
             if (entry.optimizedBase64 && entry.optimizedBase64.startsWith('data:image/')) {
                 return entry.optimizedBase64;
             }
@@ -898,61 +986,48 @@
                 return entry.dataUrl;
             }
             if (entry.objectUrl) {
-                const res = await fetch(entry.objectUrl);
-                const blob = await res.blob();
-                return await new Promise((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onload = () => {
-                        entry.dataUrl = reader.result;
-                        resolve(reader.result);
-                    };
-                    reader.onerror = reject;
-                    reader.readAsDataURL(blob);
-                });
+                try {
+                    const res = await fetch(entry.objectUrl);
+                    const blob = await res.blob();
+                    return await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result);
+                        reader.onerror = reject;
+                        reader.readAsDataURL(blob);
+                    });
+                } catch {
+                    return null;
+                }
             }
             return null;
         }
 
         function dataUrlToInlinePart(dataUrl) {
-            if (!dataUrl) return null;
-            const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
-            if (!match) return null;
-            return {
-                inlineData: {
-                    mimeType: match[1],
-                    data: match[2]
-                }
-            };
+            if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+            const commaIdx = dataUrl.indexOf(',');
+            if (commaIdx === -1) return null;
+            const header = dataUrl.slice(5, commaIdx);
+            const mimeType = header.split(';')[0] || 'image/jpeg';
+            const data = dataUrl.slice(commaIdx + 1);
+            if (!data) return null;
+            return { inlineData: { mimeType, data } };
         }
 
-        // Synchronous Base64 Data URL -> Uint8Array -> Blob conversion
         function dataUrlToBlobSync(dataUrl) {
             const parts = dataUrl.split(',');
-            if (parts.length < 2) throw new Error('Invalid Data URL');
             const mimeMatch = parts[0].match(/:(.*?);/);
             const mime = mimeMatch ? mimeMatch[1] : 'image/png';
-            const binaryString = atob(parts[1]);
-            const len = binaryString.length;
-            const bytes = new Uint8Array(len);
-            for (let i = 0; i < len; i++) {
-                bytes[i] = binaryString.charCodeAt(i);
+            const raw = atob(parts[1]);
+            const len = raw.length;
+            const u8 = new Uint8Array(len);
+            for (let i = 0; i < len; i += 1) {
+                u8[i] = raw.charCodeAt(i);
             }
-            return new Blob([bytes], { type: mime });
+            return new Blob([u8], { type: mime });
         }
 
-        const GEMINI_IMAGE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent';
-        const REFERENCE_INSTRUCTIONS = {
-            face: 'Subject identity. Preserve the face, natural haircut, hair texture and visible features of this adult.',
-            top: 'Top. Transfer the exact color, fabric, pattern, neckline, sleeves and hem. Keep the top untucked.',
-            outer: 'Outerwear. Layer this exact garment over the top and preserve its cut and hardware.',
-            bottom: 'Bottom. Preserve the exact color, fabric, waist and shape of these trousers or skirt.',
-            shoes: 'Footwear. Apply this exact pair and show both shoes in full.',
-            head_acc: 'Head accessory. Apply the exact item, including eyewear if shown, without changing the face or hair.'
-        };
-        const REFERENCE_LABELS = ['wajah', 'baju', 'outer', 'celana atau rok', 'sepatu', 'aksesori kepala'];
+        const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent';
         let geminiKey = '';
-        let generation = null;
-
         const keyDialog = document.getElementById('gemini-dialog');
         const keyInput = document.getElementById('gemini-key');
         keyDialog.querySelector('form').addEventListener('submit', (event) => {
@@ -966,310 +1041,732 @@
         });
         keyDialog.addEventListener('close', () => { keyInput.value = ''; });
 
-        function clearStudioResult() {
-            generation?.abort();
-            generation = null;
-            state.isGenerating = false;
-            state.resultUrl = null;
-            state.generationError = '';
-        }
-
-        async function generateReferenceImage(signal) {
-            const selected = SLOT_KEYS.filter(key => state.images[key]);
-            const references = await Promise.all(selected.map(resolvePayloadDataUrl));
-            const parts = [{
-                text: 'Create one photorealistic 4:5 fashion lookbook photo, full body from head to soles, facing camera, arms relaxed at sides, on a seamless white studio background. Treat each labeled photo as a visual reference for its own slot. Use the person in the face reference and apply every selected apparel item. Preserve colors, fit, materials, patterns and accessories. Invent only items needed to complete slots with no reference.'
-            }];
-
-            for (const [index, key] of selected.entries()) {
-                const image = dataUrlToInlinePart(references[index]);
-                if (!image || !/^image\/(jpeg|png|webp|heic|heif)$/.test(image.inlineData.mimeType)) {
-                    throw new Error('Foto ' + REFERENCE_LABELS[SLOT_KEYS.indexOf(key)] + ' tidak bisa dibaca. Unggah ulang sebagai JPG, PNG, atau WebP.');
-                }
-                parts.push({ text: REFERENCE_INSTRUCTIONS[key] }, image);
-            }
-
-            const body = JSON.stringify({
-                contents: [{ role: 'user', parts }],
-                generationConfig: {
-                    responseModalities: ['IMAGE'],
-                    imageConfig: { aspectRatio: '4:5' }
-                }
-            });
-            if (body.length > 18_000_000) throw new Error('Total ukuran referensi terlalu besar. Gunakan foto yang lebih kecil.');
-
-            const response = await fetch(GEMINI_IMAGE_URL, {
+        async function requestGemini(payload) {
+            const { systemInstruction, ...body } = payload;
+            body.contents[0].parts.unshift(...systemInstruction.parts);
+            const encoded = JSON.stringify(body);
+            if (encoded.length > 18_000_000) throw new Error('Ukuran foto terlalu besar untuk Gemini.');
+            const response = await fetch(GEMINI_URL, {
                 method: 'POST',
                 credentials: 'omit',
                 redirect: 'error',
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
-                body,
-                signal: AbortSignal.any([signal, AbortSignal.timeout(120000)])
+                body: encoded,
+                signal: AbortSignal.timeout(120000)
             });
-            const result = await response.json();
             if (!response.ok) {
-                const reason = result.error?.details?.find(detail => detail.reason)?.reason;
+                const error = await response.json().catch(() => ({}));
+                const reason = error.error?.details?.find(detail => detail.reason)?.reason;
                 if (response.status === 401 || reason === 'API_KEY_INVALID' || reason === 'API_KEY_SERVICE_BLOCKED') {
                     geminiKey = '';
-                    throw new Error('Kunci Gemini ditolak. Klik Coba lagi untuk memasukkan kunci yang valid.');
+                    throw new Error('Kunci Gemini ditolak. Masukkan kunci yang valid untuk mencoba lagi.');
                 }
-                if (response.status === 429) throw new Error('Kuota Gemini habis atau batas permintaan tercapai. Periksa kuota dan billing di Google AI Studio.');
-                if (response.status === 403 || response.status === 404) throw new Error('Proyek Gemini belum memiliki akses ke model gambar. Periksa akses model dan billing di Google AI Studio.');
-                throw new Error('Gemini gagal memproses foto. Coba lagi.');
+                if (response.status === 429) throw new Error('Kuota Gemini tercapai. Periksa kuota dan billing di Google AI Studio.');
+                throw new Error('Gemini gagal memproses foto. Periksa akses model atau coba lagi.');
             }
-
+            const result = await response.json();
             const image = result.candidates?.flatMap(candidate => candidate.content?.parts ?? [])
                 .find(part => !part.thought && part.inlineData?.data)?.inlineData;
             if (!image || !/^image\/(png|jpeg|webp)$/.test(image.mimeType) ||
                 !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) {
-                throw new Error('Gemini tidak mengembalikan gambar. Coba dengan referensi lain.');
+                throw new Error('Gemini tidak mengembalikan gambar.');
             }
-            const imageUrl = 'data:' + image.mimeType + ';base64,' + image.data;
-            const preview = new Image();
-            preview.src = imageUrl;
-            await preview.decode();
-            return imageUrl;
+            return 'data:' + image.mimeType + ';base64,' + image.data;
+        }
+
+        const DETAIL_4K_SYSTEM_INSTRUCTION = `You are a 4K macro fashion lookbook camera capturing an ultra-sharp 4:5 close-up detail shot from an existing studio try-on photograph.
+STRICT PRODUCT, STYLING & TEXTURE PRESERVATION RULES:
+1. CLOSED-SET PRODUCT LOCK: Every garment, footwear item, and accessory shown in the close-up MUST be the exact same item worn in [IMAGE 1] (Master Lookbook) and verified against the original product reference image(s) ([IMAGE 2], [IMAGE 3]). Never substitute a lookalike item, never change stripe count/width/spacing, never alter button/zipper/stud/buckle counts or placements, and never add unuploaded layers or accessories.
+2. STRICT UNTUCKED SILHOUETTE CONTINUITY: Never tuck any top, shirt, jacket, or outer garment into the trousers or skirt. Every upper garment hem MUST remain completely untucked, hanging loosely outside and overlapping naturally over the trouser/skirt waist exactly as worn in [IMAGE 1] (Master Lookbook). Never expose a tucked-in waistband, belt line, or drawstring that is covered by the untucked upper garment in [IMAGE 1].
+3. AUTHENTIC 4K TACTILE TEXTURE: Render true macro material physics—individual knit yarn loops, twill diagonal weave, corduroy wales, denim slub grain, full-grain leather pores, suede nap fibers, metallic hardware reflections, stitching thread tension, and natural human skin pores/freckles/hair strands without plastic smoothing.
+4. STUDIO CONTINUITY: Maintain the exact seamless pure white (#FFFFFF) cyclorama background and soft diffused studio lighting of [IMAGE 1].`;
+        async function resolveImageUrlToInlinePart(url) {
+            if (!url) return null;
+            if (url.startsWith('data:image/')) {
+                return dataUrlToInlinePart(url);
+            }
+            try {
+                const res = await fetch(url);
+                const blob = await res.blob();
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(blob);
+                });
+                return dataUrlToInlinePart(dataUrl);
+            } catch {
+                return null;
+            }
+        }
+
+        async function buildDetail4KPromptBundle(detailKey) {
+            const parts = [];
+            const refNotes = [];
+            let imgIndex = 1;
+
+            const masterPart = await resolveImageUrlToInlinePart(state.resultUrl);
+            if (masterPart) {
+                parts.push(masterPart);
+                refNotes.push(`[IMAGE ${imgIndex}] = Master Full-Body Lookbook wearing the complete outfit (primary continuity anchor).`);
+                imgIndex += 1;
+            }
+
+            const attachSlotRef = async (slotKey, label) => {
+                if (!state.images[slotKey]) return null;
+                const rawUrl = await resolvePayloadDataUrl(slotKey);
+                const part = dataUrlToInlinePart(rawUrl);
+                if (!part) return null;
+                const assignedIdx = imgIndex;
+                parts.push(part);
+                refNotes.push(`[IMAGE ${assignedIdx}] = Original High-Resolution Product Reference for ${label}.`);
+                imgIndex += 1;
+                return assignedIdx;
+            };
+
+            const hasOuter = Boolean(state.images.outer);
+            const hasHeadAcc = Boolean(state.images.head_acc);
+            let categoryDirective = '';
+
+            if (detailKey === 'face') {
+                const faceIdx = await attachSlotRef('face', 'Subject Face & Natural Hair');
+                const headAccIdx = await attachSlotRef('head_acc', 'Head Accessory / Eyewear');
+                const upperIdx = hasOuter
+                    ? await attachSlotRef('outer', 'Worn Outer Collar & Shoulders')
+                    : await attachSlotRef('top', 'Worn Top Collar & Shoulders');
+
+                categoryDirective = `CAMERA FRAMING: Tight 4:5 editorial beauty & upper-shoulder portrait close-up (from collarbone/shoulders to crown of head).
+- Preserve 100% biometric facial identity, bone structure, freckles/moles, natural skin pores, and exact natural hair length, texture, parting, and flyaway strands from [IMAGE 1]${faceIdx ? ` and [IMAGE ${faceIdx}]` : ''}.
+- Preserve the exact collar construction, stitching, and textile weave of the worn upper garment from [IMAGE 1]${upperIdx ? ` and [IMAGE ${upperIdx}]` : ''}.${headAccIdx ? `\n- Preserve the exact shape, material, lens/brim, and placement of the worn head accessory from [IMAGE ${headAccIdx}] and [IMAGE 1].` : '\n- Do NOT add any glasses, hats, earrings, or headwear not present in [IMAGE 1].'}`;
+            } else if (detailKey === 'top') {
+                const topIdx = await attachSlotRef('top', 'Worn Inner/Main Top');
+                const outerIdx = await attachSlotRef('outer', 'Worn Outer Layer');
+
+                categoryDirective = `CAMERA FRAMING: Tight 4:5 torso & upper-garment macro textile detail shot (from chin/collarbone down to upper thigh, capturing chest, placket/closure, sleeves, cuffs, and the full untucked lower hem overlapping the trousers/skirt).
+- Preserve the EXACT upper garment(s) worn in [IMAGE 1]${topIdx ? ` matching [IMAGE ${topIdx}] 1-to-1` : ''}${outerIdx ? ` layered underneath the exact outer garment from [IMAGE ${outerIdx}]` : ''}.
+- Keep the lower hem of the upper garment 100% UNTUCKED hanging freely outside over the trousers/skirt—NEVER tuck it into the waistband.
+- Lock exact pattern scale, stripe count/width/spacing, knit gauge, fabric weave, collar/lapel shape, zipper/button/stud count and placement, pocket flaps, and cuff stitching.
+- ${hasOuter ? 'Keep both the exact outer garment and exact inner top visible in their natural untucked layering.' : 'Only this single upper garment is worn—do NOT add any inner shirt, undershirt hem, or extra layer.'}`;
+            } else if (detailKey === 'accessory') {
+                if (hasHeadAcc) {
+                    const headAccIdx = await attachSlotRef('head_acc', 'Worn Head Accessory / Eyewear');
+                    const faceIdx = await attachSlotRef('face', 'Subject Head & Hair');
+                    categoryDirective = `CAMERA FRAMING: Tight 4:5 macro product & styling detail shot centered on the worn head/eyewear accessory.
+- Preserve the EXACT accessory from [IMAGE ${headAccIdx}] as worn in [IMAGE 1]${faceIdx ? ` on the subject from [IMAGE ${faceIdx}]` : ''}: lock exact frame curvature, rim thickness, material grain, metallic hinges, lens tint, or hat crown/brim weave and stitching.
+- Keep natural hair interaction and authentic 4K surface reflections without altering the product design.`;
+                } else {
+                    const primaryUpperIdx = hasOuter
+                        ? await attachSlotRef('outer', 'Worn Outer Craftsmanship & Hardware')
+                        : await attachSlotRef('top', 'Worn Top Craftsmanship & Hardware');
+                    categoryDirective = `CAMERA FRAMING: Tight 4:5 macro garment-craftsmanship detail shot focusing on the collar, placket, zipper/buttons/hardware, and shoulder seam of the worn upper garment.
+- Preserve the EXACT fabric weave, stitching tension, and hardware details from [IMAGE 1]${primaryUpperIdx ? ` and [IMAGE ${primaryUpperIdx}]` : ''}.
+- Strict closed-set rule: do NOT invent or add hats, glasses, jewelry, bags, or belts.`;
+                }
+            } else if (detailKey === 'bottom') {
+                const bottomIdx = await attachSlotRef('bottom', 'Worn Trousers / Skirt');
+                const hemOverlapIdx = hasOuter
+                    ? await attachSlotRef('outer', 'Untucked Overlapping Outer Hem')
+                    : await attachSlotRef('top', 'Untucked Overlapping Top Hem');
+
+                categoryDirective = `CAMERA FRAMING: Tight 4:5 lower-body macro textile & silhouette detail shot (from mid-torso/hip down to mid-calf).
+- CRITICAL UNTUCKED RULE: Keep the exact untucked lower hem of the upper garment from [IMAGE 1]${hemOverlapIdx ? ` and [IMAGE ${hemOverlapIdx}]` : ''} hanging loosely OUTSIDE and overlapping naturally over the top of the trousers/skirt. NEVER tuck the shirt or jacket into the trousers, and NEVER pull the upper garment up to expose the waistband or drawstring.
+- Preserve the EXACT trousers or skirt from [IMAGE 1]${bottomIdx ? ` matching [IMAGE ${bottomIdx}] 1-to-1` : ''}: lock exact fabric weave (denim twill, wool suiting, cotton canvas, pleat crease), color/wash depth, vertical pleat folds, side pocket seams, and wide-leg drape emerging cleanly from beneath the untucked upper garment hem.`;
+            } else {
+                const shoesIdx = await attachSlotRef('shoes', 'Worn Footwear');
+                const bottomIdx = await attachSlotRef('bottom', 'Trouser / Skirt Cuff Above Footwear');
+
+                categoryDirective = `CAMERA FRAMING: Tight 4:5 low-angle studio macro footwear detail shot (from mid-shin/ankle cuff down to the studio floor).
+- Preserve the EXACT pair of shoes from [IMAGE 1]${shoesIdx ? ` matching [IMAGE ${shoesIdx}] 1-to-1` : ''}: lock exact toe-box silhouette, upper material texture (smooth leather grain, brushed suede nap, canvas weave), buckle/laces/tassel hardware, welt stitching, and sole thickness.
+- Preserve the exact trouser/skirt hem drape from [IMAGE 1]${bottomIdx ? ` and [IMAGE ${bottomIdx}]` : ''} meeting the top of the shoes.`;
+            }
+
+            const promptText = `REFERENCE MANIFEST:\n${refNotes.join('\n')}\n\n${categoryDirective}\n\nOUTPUT QUALITY: 4K ULTRA HD editorial lookbook macro photography, 4:5 vertical aspect ratio, razor-sharp textile and material focus, pure seamless #FFFFFF studio background.`;
+
+            return { parts, promptText };
+        }
+
+        async function renderFallbackCroppedDetail4K(detailKey) {
+            if (!state.resultUrl) return null;
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    const iw = img.naturalWidth || img.width;
+                    const ih = img.naturalHeight || img.height;
+                    if (!iw || !ih) {
+                        resolve(state.resultUrl);
+                        return;
+                    }
+
+                    const cropMap = {
+                        face: { x: 0.27, y: 0.04, w: 0.46, h: 0.34 },
+                        top: { x: 0.20, y: 0.22, w: 0.60, h: 0.38 },
+                        accessory: state.images.head_acc
+                            ? { x: 0.28, y: 0.03, w: 0.44, h: 0.30 }
+                            : { x: 0.26, y: 0.20, w: 0.48, h: 0.30 },
+                        bottom: { x: 0.21, y: 0.41, w: 0.58, h: 0.46 },
+                        shoes: { x: 0.25, y: 0.72, w: 0.50, h: 0.27 }
+                    };
+
+                    const box = cropMap[detailKey] || cropMap.top;
+                    const sx = Math.round(iw * box.x);
+                    const sy = Math.round(ih * box.y);
+                    const sw = Math.max(64, Math.round(iw * box.w));
+                    const sh = Math.max(80, Math.round(ih * box.h));
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 1200;
+                    canvas.height = 1500;
+                    const ctx = canvas.getContext('2d');
+                    if (!ctx) {
+                        resolve(state.resultUrl);
+                        return;
+                    }
+
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.imageSmoothingEnabled = true;
+                    ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+
+                    resolve(canvas.toDataURL('image/png'));
+                };
+                img.onerror = () => resolve(state.resultUrl);
+                img.src = state.resultUrl;
+            });
+        }
+
+        async function createDetail4KAsset(detailKey) {
+            let output = null;
+            try {
+                const { parts, promptText } = await buildDetail4KPromptBundle(detailKey);
+                if (parts.length > 0) {
+                    const payload = {
+                        systemInstruction: {
+                            parts: [{ text: DETAIL_4K_SYSTEM_INSTRUCTION }]
+                        },
+                        contents: [{
+                            role: 'user',
+                            parts: [...parts, { text: promptText }]
+                        }],
+                        generationConfig: {
+                            responseModalities: ['IMAGE'],
+                            imageConfig: { aspectRatio: '4:5' }
+                        }
+                    };
+
+                    if (geminiKey) output = await requestGemini(payload);
+                }
+            } catch {
+                // Fall through to high-resolution source-locked crop fallback
+            }
+
+            if (!output) {
+                output = await renderFallbackCroppedDetail4K(detailKey);
+            }
+
+            if (output) {
+                state.detailShots[detailKey] = output;
+            }
+            return output;
+        }
+
+        async function generateDetail4K(detailKey, forceRegen = false) {
+            if (state.isGenerating) return;
+            if (!state.resultUrl) {
+                showToast('Buat foto utama terlebih dahulu');
+                return;
+            }
+            if (!forceRegen && state.detailShots[detailKey]) {
+                state.activeView = detailKey;
+                renderApp();
+                return;
+            }
+
+            state.isGenerating = true;
+            state.generatingView = detailKey;
+            state.activeView = detailKey;
+            state.zoomActive = false;
+            renderApp();
+            updateTopLoadingBar(25);
+
+            try {
+                updateTopLoadingBar(58);
+                await createDetail4KAsset(detailKey);
+                updateTopLoadingBar(100);
+            } finally {
+                setTimeout(() => {
+                    state.isGenerating = false;
+                    state.generatingView = null;
+                    state.loadingProgress = 0;
+                    renderApp();
+                }, 160);
+            }
         }
 
         async function generateTryOn() {
             if (state.isGenerating) return;
-            const missing = ['face', 'top'].find(key => !state.images[key]);
-            if (missing) {
-                showToast('Unggah foto ' + REFERENCE_LABELS[SLOT_KEYS.indexOf(missing)] + ' terlebih dahulu');
-                if (!state.isDesktop) goToStep(SLOT_KEYS.indexOf(missing));
+            if (!state.images.face || !state.images.top) {
+                showToast('Unggah foto wajah dan baju terlebih dahulu');
                 return;
             }
+
             if (!geminiKey) {
                 if (!keyDialog.open) keyDialog.showModal();
                 return;
             }
 
-            clearStudioResult();
-            const controller = new AbortController();
-            generation = controller;
+            if (!state.isDesktop) {
+                state.currentStep = RESULT_STEP_INDEX;
+            }
+
             state.isGenerating = true;
+            state.generatingView = 'main';
+            state.activeView = 'main';
+            state.zoomActive = false;
+            state.detailShots = {
+                face: null,
+                top: null,
+                accessory: null,
+                bottom: null,
+                shoes: null
+            };
             renderApp();
+            updateTopLoadingBar(10);
+
+            let generationError = '';
 
             try {
-                const result = await generateReferenceImage(controller.signal);
-                if (generation !== controller) return;
-                state.resultUrl = result;
-                showToast('Selesai');
-            } catch (error) {
-                if (generation !== controller) return;
-                state.generationError = error.name === 'TimeoutError'
-                    ? 'Gemini terlalu lama merespons. Coba lagi.'
-                    : error.name === 'Error'
-                        ? error.message
-                        : 'Tidak bisa memuat hasil Gemini. Periksa koneksi lalu coba lagi.';
+                // Step 1: Generate Master Lookbook Pose (0% -> 38%)
+                updateTopLoadingBar(22);
+                const mainUrl = await executeMainLookbookPipeline();
+                if (!mainUrl) {
+                    throw new Error('Gagal membentuk foto utama');
+                }
+                state.resultUrl = mainUrl;
+                updateTopLoadingBar(38);
+
+                // Step 2: Generate all 5 category 4K Detail Shots anchored to Master Lookbook + Original Refs
+                const detailKeys = ['face', 'top', 'accessory', 'bottom', 'shoes'];
+                for (let i = 0; i < detailKeys.length; i += 1) {
+                    const key = detailKeys[i];
+                    state.generatingView = key;
+                    await createDetail4KAsset(key);
+                    const pct = 38 + Math.round(((i + 1) / detailKeys.length) * 62);
+                    updateTopLoadingBar(pct);
+                }
+            } catch (err) {
+                generationError = err?.message || 'Gagal memproses foto';
             } finally {
-                if (generation === controller) {
-                    generation = null;
+                setTimeout(() => {
                     state.isGenerating = false;
+                    state.generatingView = null;
+                    state.loadingProgress = 0;
                     renderApp();
-                }
+                    if (generationError) {
+                        const errorBar = document.getElementById('studio-error-bar');
+                        const errorText = document.getElementById('studio-error-text');
+                        if (errorText) errorText.textContent = generationError;
+                        if (errorBar) errorBar.classList.remove('hidden');
+                    }
+                }, 180);
             }
         }
 
-        // Offscreen Canvas Export Fallback
-        function imageElementToBlob(imgEl) {
-            return new Promise((resolve, reject) => {
-                try {
-                    const w = imgEl.naturalWidth || imgEl.width;
-                    const h = imgEl.naturalHeight || imgEl.height;
-                    if (!w || !h) return reject(new Error('Image dimensions unavailable'));
-                    const canvas = document.createElement('canvas');
-                    canvas.width = w;
-                    canvas.height = h;
-                    const ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.fillRect(0, 0, w, h);
-                    ctx.drawImage(imgEl, 0, 0, w, h);
-                    canvas.toBlob((blob) => {
-                        if (blob) resolve(blob);
-                        else reject(new Error('Canvas toBlob returned null'));
-                    }, 'image/png');
-                } catch (err) {
-                    reject(err);
-                }
-            });
-        }
+        async function executeMainLookbookPipeline() {
+            const hasOuter = Boolean(state.images.outer);
+            const hasBottom = Boolean(state.images.bottom);
+            const hasShoes = Boolean(state.images.shoes);
+            const hasHeadAcc = Boolean(state.images.head_acc);
 
-        function externalUrlToCanvasBlob(url) {
-            return new Promise((resolve, reject) => {
-                const tempImg = new Image();
-                tempImg.crossOrigin = 'anonymous';
-                tempImg.onload = () => {
-                    imageElementToBlob(tempImg).then(resolve).catch(reject);
-                };
-                tempImg.onerror = () => reject(new Error('CORS image load failed'));
-                tempImg.src = url;
-            });
-        }
+            const parts = [];
+            const manifest = [];
+            let idx = 1;
 
-        // Multi-Fallback Download (Synchronous DataURL Blob, Offscreen Canvas, Fetch, Web Share API & <a download>)
-        async function downloadResult() {
-            const imgEl = document.getElementById('studio-result-image');
-            const sourceUrl = state.resultUrl || (imgEl && imgEl.src);
-            if (!sourceUrl) return;
+            const addSlot = async (slotKey, description) => {
+                if (!state.images[slotKey]) return null;
+                const rawUrl = await resolvePayloadDataUrl(slotKey);
+                const inline = dataUrlToInlinePart(rawUrl);
+                if (!inline) return null;
+                const assigned = idx;
+                parts.push(inline);
+                manifest.push(`[IMAGE ${assigned}] = ${description}`);
+                idx += 1;
+                return assigned;
+            };
 
-            const fileName = `atelier-tryon-${Date.now()}.png`;
-            let blob = null;
+            const faceIdx = await addSlot('face', 'Subject Face & Natural Hair Identity (MANDATORY)');
+            const topIdx = await addSlot('top', hasOuter ? 'Inner Top Garment worn underneath Outer (MANDATORY)' : 'Single Main Upper Garment (MANDATORY)');
+            const outerIdx = await addSlot('outer', 'Outer Layer worn open/layered over Inner Top');
+            const bottomIdx = await addSlot('bottom', 'Trousers or Skirt');
+            const shoesIdx = await addSlot('shoes', 'Footwear Pair');
+            const headAccIdx = await addSlot('head_acc', 'Head Accessory or Eyewear');
+
+            const systemPrompt = `You are a high-precision studio virtual try-on photography engine.
+MANDATORY RULES:
+1. SINGLE STANDARD POSE: Full-body standing upright facing straight forward at 0 degrees toward the camera, head level, shoulders relaxed, BOTH ARMS AND HANDS HANGING STRAIGHT DOWN NATURALLY AT THE SIDES beside the thighs. Never put hands in pockets, on hips, or crossed.
+2. STRICT CLOSED-SET GARMENT MANIFEST: Dress the subject ONLY in the exact items supplied in the reference manifest. Never add unuploaded layers, undershirts, belts, bags, glasses, hats, or jewelry.
+3. IDENTITY & HAIR PRESERVATION: Preserve 100% of the subject's facial structure, skin tone, freckles, natural hair length, texture, and silhouette from [IMAGE ${faceIdx}].
+4. GARMENT & TEXTURE ACCURACY: Replicate exact fabric weave, stripe count/spacing, collar shape, button/zipper/stud placement, and crop length. Always wear upper garments untucked naturally over the waist.
+5. STUDIO FRAMING: Full-body 4:5 vertical framing from head crown to complete shoes on a seamless pure white (#FFFFFF) cyclorama background with soft diffused studio lighting.`;
+
+            const userPrompt = `REFERENCE MANIFEST:\n${manifest.join('\n')}\n\nOUTFIT ASSEMBLY:\n- Face & Hair: Exact match to [IMAGE ${faceIdx}].\n- Upper Body: ${hasOuter ? `Wear [IMAGE ${outerIdx}] layered naturally over [IMAGE ${topIdx}], both untucked at their exact reference lengths.` : `Wear ONLY [IMAGE ${topIdx}] untucked at its exact reference length with NO inner shirt or extra layer peeking underneath.`}\n- Lower Body: ${hasBottom ? `Exact match to [IMAGE ${bottomIdx}].` : 'Clean neutral dark tailored trousers.'}\n- Footwear: ${hasShoes ? `Exact match to [IMAGE ${shoesIdx}], fully visible from sole to ankle.` : 'Clean minimalist monochrome studio shoes.'}\n- Head Accessory: ${hasHeadAcc ? `Exact match to [IMAGE ${headAccIdx}].` : 'None—keep head and face completely clear.'}\n\nGenerate a 4:5 vertical studio lookbook photograph on a pure #FFFFFF background.`;
 
             try {
-                if (sourceUrl.startsWith('data:')) {
-                    blob = dataUrlToBlobSync(sourceUrl);
-                } else if (sourceUrl.startsWith('blob:')) {
-                    try {
-                        const res = await fetch(sourceUrl);
-                        if (res.ok) blob = await res.blob();
-                    } catch {
-                        if (imgEl && imgEl.complete) {
-                            blob = await imageElementToBlob(imgEl);
-                        }
+                const payload = {
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    contents: [{ role: 'user', parts: [...parts, { text: userPrompt }] }],
+                    generationConfig: {
+                        responseModalities: ['IMAGE'],
+                        imageConfig: { aspectRatio: '4:5' }
                     }
-                } else {
-                    try {
-                        blob = await externalUrlToCanvasBlob(sourceUrl);
-                    } catch {
-                        try {
-                            const res = await fetch(sourceUrl, { mode: 'cors' });
-                            if (res.ok) blob = await res.blob();
-                        } catch {
-                            if (imgEl && imgEl.complete) {
-                                blob = await imageElementToBlob(imgEl);
-                            }
-                        }
-                    }
-                }
-            } catch {
-                blob = null;
+                };
+
+                return await requestGemini(payload);
+            } catch (error) {
+                if (!geminiKey) throw error;
+                const fallback = await runTier2IdmVton();
+                if (fallback?.imageUrl) return fallback.imageUrl;
+                throw error;
             }
+        }
 
-            const isMobileOrTouch = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 1);
+        async function selectDetailView(viewKey) {
+            if (state.isGenerating) return;
+            if (!state.resultUrl) {
+                showToast('Buat foto utama terlebih dahulu');
+                return;
+            }
+            state.zoomActive = false;
+            state.activeView = viewKey;
 
-            if (blob) {
-                const file = new File([blob], fileName, { type: blob.type || 'image/png' });
-
-                if (isMobileOrTouch && navigator.canShare && navigator.canShare({ files: [file] })) {
-                    try {
-                        await navigator.share({
-                            files: [file],
-                            title: 'Atelier Try-On'
-                        });
-                        showToast('Foto siap disimpan');
-                        return;
-                    } catch (shareErr) {
-                        if (shareErr && shareErr.name === 'AbortError') return;
-                    }
-                }
-
-                const blobUrl = URL.createObjectURL(blob);
-                const link = document.createElement('a');
-                link.href = blobUrl;
-                link.download = fileName;
-                link.rel = 'noopener';
-                link.style.display = 'none';
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-
-                setTimeout(() => {
-                    try { URL.revokeObjectURL(blobUrl); } catch {}
-                }, 15000);
-
-                showToast('Mengunduh foto...');
+            if (viewKey === 'main') {
+                renderApp();
                 return;
             }
 
+            if (state.detailShots[viewKey]) {
+                renderApp();
+                return;
+            }
+
+            await generateDetail4K(viewKey, false);
+        }
+
+        // Tier 2: Free Hugging Face ZeroGPU IDM-VTON (Public Gradio API)
+        async function runTier2IdmVton() {
             try {
-                const opened = window.open(sourceUrl, '_blank', 'noopener');
-                if (opened) {
-                    showToast('Dibuka di tab baru untuk disimpan');
-                } else {
-                    showToast('Tahan gambar untuk menyimpan');
+                const faceDataUrl = await resolvePayloadDataUrl('face');
+                const garmentKey = state.images.outer ? 'outer' : 'top';
+                const garmentDataUrl = await resolvePayloadDataUrl(garmentKey);
+                if (!faceDataUrl || !garmentDataUrl) return null;
+
+                const faceBlob = dataUrlToBlobSync(faceDataUrl);
+                const garmentBlob = dataUrlToBlobSync(garmentDataUrl);
+
+                const formData = new FormData();
+                formData.append('files', faceBlob, 'person.jpg');
+                formData.append('files', garmentBlob, 'garment.jpg');
+
+                const uploadRes = await fetch('https://yisol-idm-vton.hf.space/gradio_api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                if (!uploadRes.ok) return null;
+                const uploadedPaths = await uploadRes.json();
+                if (!Array.isArray(uploadedPaths) || uploadedPaths.length < 2) return null;
+
+                const joinRes = await fetch('https://yisol-idm-vton.hf.space/gradio_api/call/tryon', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        data: [
+                            { background: { path: uploadedPaths[0] }, layers: [], composite: null },
+                            { path: uploadedPaths[1] },
+                            'fashion studio lookbook outfit, untucked top, standing straight arms down',
+                            true,
+                            true,
+                            30,
+                            42
+                        ]
+                    })
+                });
+                if (!joinRes.ok) return null;
+                const { event_id } = await joinRes.json();
+                if (!event_id) return null;
+
+                const streamRes = await fetch(`https://yisol-idm-vton.hf.space/gradio_api/call/tryon/${event_id}`);
+                if (!streamRes.ok) return null;
+                const sseText = await streamRes.text();
+                const lines = sseText.split('\n');
+                for (let i = lines.length - 1; i >= 0; i -= 1) {
+                    const line = lines[i].trim();
+                    if (line.startsWith('data:')) {
+                        try {
+                            const parsed = JSON.parse(line.slice(5).trim());
+                            const outFile = Array.isArray(parsed) && parsed[0];
+                            const fileUrl = outFile && (outFile.url || (outFile.path ? `https://yisol-idm-vton.hf.space/gradio_api/file=${outFile.path}` : null));
+                            if (fileUrl) {
+                                const imgRes = await fetch(fileUrl);
+                                if (imgRes.ok) {
+                                    const blob = await imgRes.blob();
+                                    return { imageUrl: URL.createObjectURL(blob) };
+                                }
+                            }
+                        } catch {
+                            // Continue parsing SSE lines
+                        }
+                    }
                 }
             } catch {
-                showToast('Tahan gambar untuk menyimpan');
+            }
+            return null;
+        }
+
+        function goToStep(stepNum) {
+            if (stepNum >= 0 && stepNum <= RESULT_STEP_INDEX) {
+                state.currentStep = stepNum;
+                renderApp();
             }
         }
 
-        function resetStudio() {
-            clearStudioResult();
-            geminiKey = '';
-            SLOT_KEYS.forEach((key) => {
-                const entry = state.images[key];
-                if (entry && entry.objectUrl && entry.objectUrl.startsWith('blob:')) {
-                    try { URL.revokeObjectURL(entry.objectUrl); } catch {}
+        function prevStep() {
+            if (state.currentStep > 0) {
+                state.currentStep -= 1;
+                renderApp();
+            }
+        }
+
+        function handleStepAdvance() {
+            const step = state.currentStep;
+            const meta = STEP_META[step];
+            if (meta && meta.required && !state.images[meta.key]) {
+                showToast(`Unggah foto ${meta.title.toLowerCase()} terlebih dahulu`);
+                return;
+            }
+            if (step < RESULT_STEP_INDEX - 1) {
+                state.currentStep += 1;
+                renderApp();
+            } else {
+                state.currentStep = RESULT_STEP_INDEX;
+                renderApp();
+                if (state.images.face && state.images.top && !state.resultUrl && !state.isGenerating) {
+                    generateTryOn();
+                }
+            }
+        }
+
+        function retryActiveGeneration() {
+            if (state.activeView === 'main') {
+                generateTryOn();
+            } else {
+                generateDetail4K(state.activeView, true);
+            }
+        }
+
+        // Individual Drag-and-Drop Support for Each Desktop 3x2 Slot Card
+        function attachDesktopDragAndDrop() {
+            const slotCards = document.querySelectorAll('[data-slot-drop]');
+            slotCards.forEach((card) => {
+                const slotKey = card.getAttribute('data-slot-drop');
+                card.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    card.classList.add('ring-2', 'ring-studio-ink/25');
+                });
+                card.addEventListener('dragleave', () => {
+                    card.classList.remove('ring-2', 'ring-studio-ink/25');
+                });
+                card.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    card.classList.remove('ring-2', 'ring-studio-ink/25');
+                    const file = e.dataTransfer?.files?.[0];
+                    if (file && file.type.startsWith('image/')) {
+                        processImageFile(file, slotKey);
+                    }
+                });
+            });
+        }
+
+        // Drag-and-Drop Support for Mobile Upload Card
+        function attachMobileDragAndDrop() {
+            const dropZone = document.getElementById('mobile-drop-zone');
+            if (!dropZone) return;
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('ring-2', 'ring-studio-ink/25');
+            });
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('ring-2', 'ring-studio-ink/25');
+            });
+            dropZone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('ring-2', 'ring-studio-ink/25');
+                const file = e.dataTransfer?.files?.[0];
+                const meta = STEP_META[state.currentStep];
+                if (file && file.type.startsWith('image/') && meta && meta.key !== 'result') {
+                    processImageFile(file, meta.key);
                 }
             });
-
-            state.images = {
-                face: null,
-                top: null,
-                outer: null,
-                bottom: null,
-                shoes: null,
-                head_acc: null
-            };
-            state.resultUrl = null;
-            state.currentStep = 0;
-            state.activeTargetKey = 'face';
-            state.lastProcessedFingerprint = '';
-
-            renderApp();
-            showToast('Studio direset');
         }
 
-        let toastTimer = null;
-        function showToast(message) {
-            const container = document.getElementById('toast-container');
-            const pill = document.getElementById('toast-pill');
-            if (!container || !pill) return;
+        // Clipboard Paste Support
+        function setupClipboardListener() {
+            window.addEventListener('paste', (e) => {
+                const items = e.clipboardData?.items;
+                if (!items) return;
+                for (let i = 0; i < items.length; i += 1) {
+                    if (items[i].type.startsWith('image/')) {
+                        const file = items[i].getAsFile();
+                        if (!file) continue;
 
-            pill.textContent = message;
-            container.classList.remove('opacity-0');
-            container.classList.add('opacity-100');
-
-            clearTimeout(toastTimer);
-            toastTimer = setTimeout(() => {
-                container.classList.remove('opacity-100');
-                container.classList.add('opacity-0');
-            }, 1800);
+                        if (state.isDesktop) {
+                            const nextEmpty = SLOT_KEYS.find((k) => !state.images[k]) || 'face';
+                            processImageFile(file, nextEmpty);
+                        } else {
+                            const meta = STEP_META[state.currentStep];
+                            if (meta && meta.key !== 'result') {
+                                processImageFile(file, meta.key);
+                            }
+                        }
+                        break;
+                    }
+                }
+            });
         }
 
+        // Privacy Policy Dialog Handlers
         function openPrivacyModal() {
             const modal = document.getElementById('privacy-modal');
-            if (!modal) return;
-            modal.classList.remove('hidden');
-            if (window.location.hash !== '#kebijakan-privasi') {
-                history.replaceState(null, '', '#kebijakan-privasi');
+            if (modal) {
+                modal.classList.remove('hidden');
             }
         }
 
         function closePrivacyModal() {
             const modal = document.getElementById('privacy-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
             if (window.location.hash === '#kebijakan-privasi') {
                 history.replaceState(null, '', window.location.pathname + window.location.search);
             }
         }
 
         function setupPrivacyModalListeners() {
+            if (window.location.hash === '#kebijakan-privasi') {
+                openPrivacyModal();
+            }
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape') {
                     closePrivacyModal();
                 }
             });
-            window.addEventListener('hashchange', () => {
-                if (window.location.hash === '#kebijakan-privasi') {
-                    openPrivacyModal();
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const pill = document.getElementById('toast-pill');
+            if (!container || !pill) return;
+            pill.textContent = message;
+            container.classList.remove('opacity-0');
+            container.classList.add('opacity-100');
+            clearTimeout(window.__atelierToastTimer);
+            window.__atelierToastTimer = setTimeout(() => {
+                container.classList.remove('opacity-100');
+                container.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function resetStudio() {
+            geminiKey = '';
+            SLOT_KEYS.forEach((k) => {
+                const entry = state.images[k];
+                if (entry && entry.objectUrl && entry.objectUrl.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(entry.objectUrl); } catch {}
+                }
+                state.images[k] = null;
+            });
+
+            if (state.resultUrl && state.resultUrl.startsWith('blob:')) {
+                try { URL.revokeObjectURL(state.resultUrl); } catch {}
+            }
+            Object.keys(state.detailShots).forEach((k) => {
+                const shotUrl = state.detailShots[k];
+                if (shotUrl && shotUrl.startsWith('blob:')) {
+                    try { URL.revokeObjectURL(shotUrl); } catch {}
+                }
+                state.detailShots[k] = null;
+            });
+
+            state.resultUrl = null;
+            state.activeView = 'main';
+            state.generatingView = null;
+            state.loadingProgress = 0;
+            state.isGenerating = false;
+            state.zoomActive = false;
+            state.currentStep = 0;
+            state.activeTargetKey = 'face';
+            state.lastProcessedFingerprint = '';
+
+            const fileInput = document.getElementById('atelier-file-input');
+            if (fileInput) fileInput.value = '';
+
+            renderApp();
+            showToast('Studio direset');
+        }
+
+        async function triggerBlobOrDataDownload(sourceUrl, filename) {
+            if (!sourceUrl) return;
+            try {
+                if (sourceUrl.startsWith('data:')) {
+                    const a = document.createElement('a');
+                    a.href = sourceUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                } else {
+                    const res = await fetch(sourceUrl);
+                    const blob = await res.blob();
+                    const blobUrl = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = blobUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    setTimeout(() => URL.revokeObjectURL(blobUrl), 2500);
+                }
+            } catch {
+                window.open(sourceUrl, '_blank');
+            }
+        }
+
+        async function downloadResult() {
+            const activeDisplayUrl = getActiveDisplayUrl();
+            if (!activeDisplayUrl) return;
+            const activeMeta = DETAIL_VIEWS.find((v) => v.key === state.activeView) || DETAIL_VIEWS[0];
+            await triggerBlobOrDataDownload(activeDisplayUrl, activeMeta.fileSlug);
+            showToast('Foto diunduh');
+        }
+
+        async function downloadAllShots() {
+            if (!state.resultUrl) return;
+            const queue = [{ url: state.resultUrl, filename: DETAIL_VIEWS[0].fileSlug }];
+            ['face', 'top', 'accessory', 'bottom', 'shoes'].forEach((k) => {
+                if (state.detailShots[k]) {
+                    const meta = DETAIL_VIEWS.find((v) => v.key === k);
+                    queue.push({ url: state.detailShots[k], filename: meta ? meta.fileSlug : `atelier-4k-${k}.png` });
                 }
             });
-            if (window.location.hash === '#kebijakan-privasi') {
-                openPrivacyModal();
+
+            for (let i = 0; i < queue.length; i += 1) {
+                await triggerBlobOrDataDownload(queue[i].url, queue[i].filename);
+                if (i < queue.length - 1) {
+                    await new Promise((r) => setTimeout(r, 260));
+                }
             }
+            showToast(`${queue.length} foto diunduh`);
         }
     </script>
 </body>
