@@ -67,6 +67,22 @@
                 transform: translateY(0);
             }
         }
+        #cosmos-dialog { width: min(760px, calc(100% - 24px)); max-height: 90dvh; margin: auto; padding: clamp(16px, 4vw, 28px); border: 1px solid #dedede; border-radius: 26px; color: #111113; background: #fff; }
+        #cosmos-dialog::backdrop { background: rgb(0 0 0 / 55%); }
+        #cosmos-dialog header, .cosmos-results article div { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        #cosmos-dialog h2 { font-size: 22px; font-weight: 650; }
+        #cosmos-dialog form { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px 12px; }
+        #cosmos-dialog input:not([type=checkbox]), #cosmos-dialog select, #cosmos-dialog button { border: 1px solid #c7c7c7; border-radius: 999px; min-height: 44px; padding: 0 13px; }
+        #cosmos-dialog input:not([type=checkbox]) { flex: 1 1 135px; min-width: 0; }
+        #cosmos-dialog button[type=submit] { background: #111113; color: #fff; }
+        #cosmos-dialog :focus-visible { outline: 2px solid #111113; outline-offset: 2px; }
+        #cosmos-dialog [role=status] { margin-block: 10px; font-size: 14px; }
+        .cosmos-permission { display: flex; align-items: baseline; gap: 8px; font-size: 13px; }
+        .cosmos-results { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); align-items: start; gap: 12px; }
+        .cosmos-results article { border: 1px solid #dedede; border-radius: 16px; overflow: hidden; }
+        .cosmos-results article img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; background: #f4f4f4; }
+        .cosmos-results article div { padding: 6px; font-size: 13px; }
+        .cosmos-results a { margin-right: 4px; text-decoration: underline; }
     </style>
 </head>
 <body class="bg-studio-canvas text-studio-ink antialiased selection:bg-studio-ink selection:text-white flex items-center justify-center sm:p-4">
@@ -76,6 +92,27 @@
 
     <!-- Dynamic Single-Tree Responsive Container (Mobile < 1024px 5-Step Wizard | Desktop >= 1024px Split-Screen Studio) -->
     <div id="app-root" class="w-full h-[100dvh] flex items-center justify-center overflow-hidden"></div>
+    <dialog id="cosmos-dialog" aria-labelledby="cosmos-title">
+        <header>
+            <h2 id="cosmos-title">Cari di Cosmos</h2>
+            <button type="button" class="cosmos-close">Tutup</button>
+        </header>
+        <form role="search" aria-label="Cari referensi Cosmos">
+            <select name="category" aria-label="Kategori">
+                <option value="face">Wajah</option>
+                <option value="top">Baju</option>
+                <option value="outer">Outer</option>
+                <option value="bottom">Celana / Rok</option>
+                <option value="shoes">Sepatu</option>
+            </select>
+            <input type="search" name="q" aria-label="Kata kunci" maxlength="80" placeholder="Misalnya jaket denim" autofocus>
+            <button type="submit">Cari</button>
+        </form>
+        <label class="cosmos-permission"><input id="cosmos-permission" type="checkbox"> Saya punya izin untuk memakai gambar yang saya pilih sebagai referensi AI.</label>
+        <p role="status"></p>
+        <div class="cosmos-results"></div>
+    </dialog>
+    <script src="./cosmos-search.js" defer></script>
 
     <!-- Minimalist Floating Toast Notification -->
     <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200">
@@ -510,6 +547,7 @@
                         <span class="text-[13px] font-medium text-studio-muted">Virtual Try-On Studio</span>
                     </div>
                     <div class="flex items-center gap-3">
+                        <button type="button" data-cosmos-trigger onclick="openCosmos()" class="rounded-full border border-black/15 px-4 py-2 text-[13px] font-semibold">Cari di Cosmos</button>
                         <a href="#kebijakan-privasi" onclick="event.preventDefault(); openPrivacyModal()" class="text-[12.5px] font-medium text-studio-muted hover:text-studio-ink transition-colors px-2 py-1">
                             Kebijakan Privasi
                         </a>
@@ -648,6 +686,7 @@
                         </div>
                         <div class="w-full max-w-[376px] mx-auto shrink-0 flex flex-col gap-2">
                             ${bottomButtonsHtml}
+                            ${meta.key !== 'head_acc' ? `<button type="button" data-cosmos-trigger onclick="openCosmos('${meta.key}')" class="min-h-[44px] rounded-full border border-black/15 text-[13px] font-semibold">Cari di Cosmos</button>` : ''}
                         </div>
                     </section>
                     <footer class="w-full text-center pt-1 shrink-0">

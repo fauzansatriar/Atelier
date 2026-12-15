@@ -15,3 +15,10 @@ Atelier adalah studio simulasi busana berbasis web. Susun foto wajah dan referen
 ## Pemrosesan foto
 
 Pratinjau referensi dibuat di browser. Saat proses generasi dijalankan, alur yang digunakan dapat mengirim foto ke layanan AI eksternal. Penggunaan dan penyimpanan foto oleh layanan tersebut mengikuti ketentuan penyedianya.
+## Pencarian referensi Cosmos
+
+Status pengujian: pencarian berhasil dari lingkungan lokal. Cosmos mengembalikan HTTP 403 saat dipanggil dari Worker Cloudflare, sehingga fitur ini belum siap dipublikasikan di GitHub Pages.
+
+Klik **Cari di Cosmos**, pilih Wajah, Baju, Outer, Celana / Rok, atau Sepatu, lalu masukkan kata kunci. Buka **Sumber** untuk melihat gambar di Cosmos. Setelah memastikan punya izin penggunaan, pilih **Pakai** untuk mengisi slot kategori di Atelier.
+
+GitHub Pages menyajikan halaman Atelier. Worker di `cosmos-worker/` meneruskan kata kunci dan kategori ke API internal Cosmos yang juga dipakai oleh [cosmos-mcp](https://github.com/mrmos/cosmos-mcp). Worker membatasi permintaan, tidak memakai kredensial akun, dan tidak menerima foto unggahan. Jika API internal berubah, pencarian bisa terganggu.
