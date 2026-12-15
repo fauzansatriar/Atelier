@@ -14,4 +14,6 @@ Atelier adalah studio simulasi busana berbasis web. Susun foto wajah dan referen
 
 ## Pemrosesan foto
 
-Pratinjau referensi dibuat di browser. Saat proses generasi dijalankan, alur yang digunakan dapat mengirim foto ke layanan AI eksternal. Penggunaan dan penyimpanan foto oleh layanan tersebut mengikuti ketentuan penyedianya.
+Pratinjau referensi dibuat di browser. Saat memilih **Buat Foto**, masukkan kunci API dari proyek Google AI Studio yang memiliki akses ke model Gemini 3.1 Flash Image. Atelier mengirim foto yang terisi langsung ke Google Gemini. Kunci hanya berada di memori tab dan dihapus saat studio direset atau halaman dimuat ulang. Pemrosesan menggunakan kuota proyek Google dan dapat dikenai biaya.
+
+Untuk membangun ulang `atelier.css` setelah mengubah kelas CSS di `index.html`, buat file input berisi `@tailwind base;`, `@tailwind components;`, dan `@tailwind utilities;`, lalu jalankan `npx tailwindcss@3.4.19 -c tailwind.config.cjs --content index.html -i <input.css> -o atelier.css --minify`.

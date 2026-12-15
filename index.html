@@ -10,32 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-                    },
-                    colors: {
-                        studio: {
-                            canvas: '#F5F5F7',
-                            surface: '#FFFFFF',
-                            ink: '#111113',
-                            muted: '#6E6E73',
-                        }
-                    },
-                    boxShadow: {
-                        'shell': '0 24px 60px -15px rgba(17, 17, 19, 0.07), 0 1px 3px rgba(17, 17, 19, 0.03)',
-                        'card': '0 2px 10px rgba(17, 17, 19, 0.025)',
-                        'pill': '0 6px 18px -4px rgba(17, 17, 19, 0.18)'
-                    }
-                }
-            }
-        }
-    </script>
+    <link rel="stylesheet" href="./atelier.css">
     <style>
         * {
             -webkit-tap-highlight-color: transparent;
@@ -75,6 +50,19 @@
     <input type="file" id="atelier-file-input" accept="image/*" class="sr-only">
 
     <!-- Dynamic Single-Tree Responsive Container (Mobile < 1024px 5-Step Wizard | Desktop >= 1024px Split-Screen Studio) -->
+    <dialog id="gemini-dialog" aria-labelledby="gemini-title" class="w-[calc(100%-2rem)] max-w-[400px] rounded-[24px] p-6 backdrop:bg-black/50">
+        <form class="grid gap-3">
+            <h2 id="gemini-title" class="text-lg font-semibold">Hubungkan Gemini</h2>
+            <p id="gemini-help" class="text-sm text-studio-muted">Foto referensi dikirim langsung ke Google Gemini. Kunci hanya digunakan selama tab ini terbuka. Pemrosesan gambar dapat memakai kuota berbayar proyek Google kamu.</p>
+            <label for="gemini-key" class="text-sm font-semibold">Kunci API Gemini</label>
+            <input id="gemini-key" type="password" required autocomplete="off" spellcheck="false" autofocus aria-describedby="gemini-help" class="rounded-xl border border-black/20 p-3">
+            <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-sm underline">Buka Google AI Studio</a>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="keyDialog.close()" class="rounded-full border border-black/15 px-4 py-2">Batal</button>
+                <button type="submit" class="rounded-full bg-studio-ink px-4 py-2 text-white">Buat Foto</button>
+            </div>
+        </form>
+    </dialog>
     <div id="app-root" class="w-full h-[100dvh] flex items-center justify-center overflow-hidden"></div>
 
     <!-- Minimalist Floating Toast Notification -->
@@ -107,7 +95,7 @@
 
                 <div class="rounded-[18px] bg-studio-canvas/60 border border-black/[0.05] p-3.5 space-y-1">
                     <h3 class="text-[13px] font-semibold text-studio-ink">2. Pemrosesan Sementara &amp; Tanpa Penyimpanan Permanen</h3>
-                    <p>Pratinjau unggahan dirender langsung di memori lokal peramban (<em>browser</em>) Anda. Saat tombol <strong>Buat Foto</strong> ditekan, data gambar dikirim melalui koneksi terenkripsi (HTTPS) ke layanan pemrosesan gambar AI semata-mata untuk membentuk hasil foto, tanpa disimpan sebagai profil permanen maupun diperjualbelikan.</p>
+                    <p>Pratinjau unggahan dirender langsung di memori lokal peramban (<em>browser</em>) Anda. Saat tombol <strong>Buat Foto</strong> ditekan, data gambar dikirim melalui koneksi terenkripsi (HTTPS) ke Google Gemini untuk membuat hasil foto. Penggunaan dan penyimpanan oleh Google mengikuti ketentuan layanan Gemini API.</p>
                 </div>
 
                 <div class="rounded-[18px] bg-studio-canvas/60 border border-black/[0.05] p-3.5 space-y-1">
@@ -322,6 +310,7 @@
             if (entry && entry.objectUrl && entry.objectUrl.startsWith('blob:')) {
                 try { URL.revokeObjectURL(entry.objectUrl); } catch {}
             }
+            clearStudioResult();
             state.images[key] = null;
             renderApp();
         }
@@ -344,6 +333,7 @@
                 optimizedBase64: null,
                 mimeType: file.type || 'image/jpeg'
             };
+            clearStudioResult();
             state.images[key] = entry;
             renderApp();
 
@@ -554,7 +544,7 @@
 
                             <!-- External Error Bar Below Frame -->
                             <div id="studio-error-bar" class="hidden w-full max-w-[380px] mt-2 px-3.5 py-1.5 rounded-full bg-red-50/95 border border-red-500/15 text-red-600 text-[12px] font-medium flex items-center justify-between gap-2">
-                                <span id="studio-error-text" class="truncate">Gagal memproses foto</span>
+                                <span id="studio-error-text" role="alert"></span>
                                 <button type="button" onclick="generateTryOn()" class="shrink-0 underline font-semibold">Coba lagi</button>
                             </div>
                         </div>
@@ -721,7 +711,7 @@
                         </div>
 
                         <div id="studio-error-bar" class="hidden w-full max-w-[376px] mt-2 px-3.5 py-2 rounded-2xl bg-red-50/95 border border-red-500/15 text-red-600 text-[12px] font-medium flex items-center justify-between gap-2">
-                            <span id="studio-error-text" class="truncate">Gagal memproses foto</span>
+                            <span id="studio-error-text" role="alert"></span>
                             <button type="button" onclick="generateTryOn()" class="shrink-0 underline font-semibold">Coba lagi</button>
                         </div>
                     </div>
@@ -747,6 +737,11 @@
             const resultImg = document.getElementById('studio-result-image');
             const loadingEl = document.getElementById('studio-loading');
             if (!emptyEl || !resultImg || !loadingEl) return;
+            const errorBar = document.getElementById('studio-error-bar');
+            if (errorBar) {
+                errorBar.classList.toggle('hidden', !state.generationError);
+                document.getElementById('studio-error-text').textContent = state.generationError || '';
+            }
 
             if (state.isGenerating) {
                 emptyEl.classList.add('hidden');
@@ -945,298 +940,134 @@
             return new Blob([bytes], { type: mime });
         }
 
-        async function fetchWithRetry(url, options, maxRetries = 2) {
-            let delay = 1000;
-            for (let attempt = 0; attempt <= maxRetries; attempt++) {
-                const response = await fetch(url, options);
-                if (response.ok) return response;
-                if (response.status === 429 || response.status >= 500) {
-                    if (attempt < maxRetries) {
-                        await new Promise((r) => setTimeout(r, delay));
-                        delay *= 2;
-                        continue;
-                    }
-                }
-                const errText = await response.text().catch(() => '');
-                throw new Error(`HTTP ${response.status}: ${errText.slice(0, 120)}`);
-            }
+        const GEMINI_IMAGE_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent';
+        const REFERENCE_INSTRUCTIONS = {
+            face: 'Subject identity. Preserve the face, natural haircut, hair texture and visible features of this adult.',
+            top: 'Top. Transfer the exact color, fabric, pattern, neckline, sleeves and hem. Keep the top untucked.',
+            outer: 'Outerwear. Layer this exact garment over the top and preserve its cut and hardware.',
+            bottom: 'Bottom. Preserve the exact color, fabric, waist and shape of these trousers or skirt.',
+            shoes: 'Footwear. Apply this exact pair and show both shoes in full.',
+            head_acc: 'Head accessory. Apply the exact item, including eyewear if shown, without changing the face or hair.'
+        };
+        const REFERENCE_LABELS = ['wajah', 'baju', 'outer', 'celana atau rok', 'sepatu', 'aksesori kepala'];
+        let geminiKey = '';
+        let generation = null;
+
+        const keyDialog = document.getElementById('gemini-dialog');
+        const keyInput = document.getElementById('gemini-key');
+        keyDialog.querySelector('form').addEventListener('submit', (event) => {
+            event.preventDefault();
+            const key = keyInput.value.trim();
+            if (!key) return;
+            geminiKey = key;
+            keyInput.value = '';
+            keyDialog.close();
+            generateTryOn();
+        });
+        keyDialog.addEventListener('close', () => { keyInput.value = ''; });
+
+        function clearStudioResult() {
+            generation?.abort();
+            generation = null;
+            state.isGenerating = false;
+            state.resultUrl = null;
+            state.generationError = '';
         }
 
-        // Studio System Rules (Separated into systemInstruction to prevent token dilution & negative keyword leakage)
-        const STUDIO_SYSTEM_INSTRUCTION = [
-            "You are an ultra-precise virtual try-on photography engine.",
-            "OUTPUT FORMAT: Vertical 4:5 full-body head-to-toe studio photograph on a seamless pure solid white (#FFFFFF) background with soft diffused studio lighting and natural floor contact shadows.",
-            "MANDATORY POSE: The subject stands completely straight, upright, and symmetrical facing directly forward toward the camera with both arms hanging straight down at the sides of the body and hands relaxed naturally beside the outer thighs.",
-            "VISUAL FIDELITY PRIORITY: Perform direct visual transfer from each reference image. Never invent, simplify, or alter hair length, facial features, stripe thickness, garment crop length, or metallic hardware placement."
-        ].join(" ");
+        async function generateReferenceImage(signal) {
+            const selected = SLOT_KEYS.filter(key => state.images[key]);
+            const references = await Promise.all(selected.map(resolvePayloadDataUrl));
+            const parts = [{
+                text: 'Create one photorealistic 4:5 fashion lookbook photo, full body from head to soles, facing camera, arms relaxed at sides, on a seamless white studio background. Treat each labeled photo as a visual reference for its own slot. Use the person in the face reference and apply every selected apparel item. Preserve colors, fit, materials, patterns and accessories. Invent only items needed to complete slots with no reference.'
+            }];
 
-        // Tier 1: Gemini 2.5 Flash Image (with structured visual-lock prompting)
-        async function runTier1Primary() {
-            const apiKey = "";
-            const faceDataUrl = await resolvePayloadDataUrl('face');
-            const facePart = dataUrlToInlinePart(faceDataUrl);
-            if (!facePart) throw new Error('Foto wajah tidak valid');
+            for (const [index, key] of selected.entries()) {
+                const image = dataUrlToInlinePart(references[index]);
+                if (!image || !/^image\/(jpeg|png|webp|heic|heif)$/.test(image.inlineData.mimeType)) {
+                    throw new Error('Foto ' + REFERENCE_LABELS[SLOT_KEYS.indexOf(key)] + ' tidak bisa dibaca. Unggah ulang sebagai JPG, PNG, atau WebP.');
+                }
+                parts.push({ text: REFERENCE_INSTRUCTIONS[key] }, image);
+            }
 
-            const parts = [];
-            parts.push({
-                text: "Generate a single raw, unretouched 4:5 vertical full-body photograph of the exact person from [IMAGE 1: SUBJECT] wearing the exact reference items below, standing straight facing forward with both arms hanging straight down at the sides on a pure solid white (#FFFFFF) background."
+            const body = JSON.stringify({
+                contents: [{ role: 'user', parts }],
+                generationConfig: {
+                    responseModalities: ['IMAGE'],
+                    imageConfig: { aspectRatio: '4:5' }
+                }
             });
+            if (body.length > 18_000_000) throw new Error('Total ukuran referensi terlalu besar. Gunakan foto yang lebih kecil.');
 
-            parts.push({
-                text: "[IMAGE 1: SUBJECT IDENTITY & HAIR LOCK] Preserve 100% of this exact person's face, eye shape, nose, lips, jawline, natural skin freckles/moles/pores, and any visible earrings. Preserve the EXACT hair length, silhouette, volume, parting, and front bangs/strands exactly as seen in Image 1 (e.g., if hair reaches the chin/neck with wispy forehead bangs, keep that exact chin-length hair and bangs—never shorten or crop the hair). Calibrate realistic 1:7.5 adult head-to-body proportions."
-            });
-            parts.push(facePart);
-
-            const topDataUrl = await resolvePayloadDataUrl('top');
-            if (topDataUrl) {
-                const topPart = dataUrlToInlinePart(topDataUrl);
-                if (topPart) {
-                    parts.push({
-                        text: "[IMAGE 2: INNER TOP / SHIRT] Replicate this exact top with 100% fidelity to pattern scale, exact stripe width and stripe count, knit/fabric weave, neckline, button count/color, and exact color shades. Wear the top completely untucked, hanging freely over the trouser/skirt waistband with its natural hem visible."
-                    });
-                    parts.push(topPart);
-                }
-            }
-
-            const outerDataUrl = await resolvePayloadDataUrl('outer');
-            if (outerDataUrl) {
-                const outerPart = dataUrlToInlinePart(outerDataUrl);
-                if (outerPart) {
-                    parts.push({
-                        text: "[IMAGE 3: OUTERWEAR] Layer this exact jacket/outerwear open over Image 2. Preserve the EXACT cropped or waist length ratio, exact dark/light color tone, collar shape, sleeve cuffs, and exact placement of every metallic stud, rivet, button, and contrast stitch along the collar and shoulder seams."
-                    });
-                    parts.push(outerPart);
-                }
-            }
-
-            const bottomDataUrl = await resolvePayloadDataUrl('bottom');
-            if (bottomDataUrl) {
-                const bottomPart = dataUrlToInlinePart(bottomDataUrl);
-                if (bottomPart) {
-                    parts.push({
-                        text: "[IMAGE 4: BOTTOMS] Replicate these exact trousers/skirt underneath the untucked top hem, preserving exact denim/fabric wash, leg cut width, seam lines, and full length down to the ankles."
-                    });
-                    parts.push(bottomPart);
-                }
-            }
-
-            const shoesDataUrl = await resolvePayloadDataUrl('shoes');
-            if (shoesDataUrl) {
-                const shoesPart = dataUrlToInlinePart(shoesDataUrl);
-                if (shoesPart) {
-                    parts.push({
-                        text: "[IMAGE 5: FOOTWEAR] Place these exact shoes on both feet in full head-to-toe view, preserving exact toe shape, strap/bow/lace hardware, sole thickness, and glossy or matte material finish."
-                    });
-                    parts.push(shoesPart);
-                }
-            }
-
-            const headAccDataUrl = await resolvePayloadDataUrl('head_acc');
-            if (headAccDataUrl) {
-                const headAccPart = dataUrlToInlinePart(headAccDataUrl);
-                if (headAccPart) {
-                    parts.push({
-                        text: "[IMAGE 6: HEAD ACCESSORY] Place this exact headwear/accessory naturally on the subject's head while preserving the exact facial features and hair length from Image 1."
-                    });
-                    parts.push(headAccPart);
-                }
-            }
-
-            parts.push({
-                text: "FINAL VERIFICATION: Check that (1) face, freckles, earrings, and exact hair length/bangs match Image 1 without shortening hair; (2) stripe thickness, garment crop length, buttons, and collar/shoulder studs match Images 2–3 accurately; (3) inner top is untucked; (4) full head-to-shoe body stands straight facing forward with both arms hanging straight down at the sides on pure #FFFFFF white background."
-            });
-
-            const models = [
-                'gemini-2.5-flash-image',
-                'gemini-2.0-flash-exp-image-generation'
-            ];
-
-            let lastErr = null;
-            for (const modelName of models) {
-                try {
-                    const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-                    const payload = {
-                        systemInstruction: {
-                            parts: [{ text: STUDIO_SYSTEM_INSTRUCTION }]
-                        },
-                        contents: [{ role: 'user', parts }],
-                        generationConfig: {
-                            responseModalities: ['IMAGE'],
-                            imageConfig: {
-                                aspectRatio: '4:5'
-                            }
-                        }
-                    };
-
-                    const response = await fetchWithRetry(apiUrl, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    }, 1);
-
-                    const result = await response.json();
-                    const imagePart = result?.candidates?.[0]?.content?.parts?.find((p) => p.inlineData);
-                    if (imagePart?.inlineData?.data) {
-                        const mime = imagePart.inlineData.mimeType || 'image/png';
-                        return { imageUrl: `data:${mime};base64,${imagePart.inlineData.data}` };
-                    }
-                } catch (err) {
-                    lastErr = err;
-                }
-            }
-            throw lastErr || new Error('Tidak ada gambar dari server utama');
-        }
-
-        // Tier 2: Silent fallback to free open-source IDM-VTON
-        async function runTier2IdmVton() {
-            const baseUrl = 'https://yisol-idm-vton.hf.space';
-            const faceDataUrl = await resolvePayloadDataUrl('face');
-            const garmentSource = (await resolvePayloadDataUrl('outer')) || (await resolvePayloadDataUrl('top')) || (await resolvePayloadDataUrl('bottom'));
-            if (!faceDataUrl || !garmentSource) {
-                throw new Error('Membutuhkan referensi wajah dan pakaian');
-            }
-
-            const humanBlob = dataUrlToBlobSync(faceDataUrl);
-            const garmentBlob = dataUrlToBlobSync(garmentSource);
-
-            const formData = new FormData();
-            formData.append('files', humanBlob, 'human.jpg');
-            formData.append('files', garmentBlob, 'garment.jpg');
-
-            const uploadRes = await fetch(`${baseUrl}/gradio_api/upload`, {
+            const response = await fetch(GEMINI_IMAGE_URL, {
                 method: 'POST',
-                body: formData
+                credentials: 'omit',
+                redirect: 'error',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': geminiKey },
+                body,
+                signal: AbortSignal.any([signal, AbortSignal.timeout(120000)])
             });
-            if (!uploadRes.ok) throw new Error('Gagal mengunggah ke node try-on');
-            const uploadedPaths = await uploadRes.json();
-            if (!Array.isArray(uploadedPaths) || uploadedPaths.length < 2) {
-                throw new Error('Respons unggah tidak valid');
-            }
-
-            const garmentDesc = "exact reference garment with identical stripe width, color shade, crop length, buttons, and metallic studs, inner top worn untucked outside the waistband, subject standing straight facing forward with both arms hanging straight down at the sides, preserving exact facial features, freckles, earrings, and original hair length and bangs on a pure white #FFFFFF background";
-
-            const callRes = await fetch(`${baseUrl}/gradio_api/call/tryon`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    data: [
-                        { background: { path: uploadedPaths[0] }, layers: [], composite: null },
-                        { path: uploadedPaths[1] },
-                        garmentDesc,
-                        true,
-                        true,
-                        30,
-                        42
-                    ]
-                })
-            });
-            if (!callRes.ok) throw new Error('Antrean sibuk');
-            const { event_id } = await callRes.json();
-            if (!event_id) throw new Error('Event ID tidak ditemukan');
-
-            const sseRes = await fetch(`${baseUrl}/gradio_api/call/tryon/${event_id}`);
-            if (!sseRes.ok) throw new Error('Gagal membaca hasil');
-            const sseText = await sseRes.text();
-
-            const lines = sseText.split('\n');
-            for (let i = 0; i < lines.length; i++) {
-                if (lines[i].startsWith('event: complete')) {
-                    const dataLine = lines[i + 1] || '';
-                    const jsonStr = dataLine.replace(/^data:\s*/, '');
-                    const parsed = JSON.parse(jsonStr);
-                    const outObj = Array.isArray(parsed) ? parsed[0] : null;
-                    const outUrl = outObj?.url || (outObj?.path ? `${baseUrl}/gradio_api/file=${outObj.path}` : null);
-                    if (outUrl) {
-                        return { imageUrl: outUrl };
-                    }
+            const result = await response.json();
+            if (!response.ok) {
+                const reason = result.error?.details?.find(detail => detail.reason)?.reason;
+                if (response.status === 401 || reason === 'API_KEY_INVALID' || reason === 'API_KEY_SERVICE_BLOCKED') {
+                    geminiKey = '';
+                    throw new Error('Kunci Gemini ditolak. Klik Coba lagi untuk memasukkan kunci yang valid.');
                 }
+                if (response.status === 429) throw new Error('Kuota Gemini habis atau batas permintaan tercapai. Periksa kuota dan billing di Google AI Studio.');
+                if (response.status === 403 || response.status === 404) throw new Error('Proyek Gemini belum memiliki akses ke model gambar. Periksa akses model dan billing di Google AI Studio.');
+                throw new Error('Gemini gagal memproses foto. Coba lagi.');
             }
-            throw new Error('Timeout pemrosesan');
+
+            const image = result.candidates?.flatMap(candidate => candidate.content?.parts ?? [])
+                .find(part => !part.thought && part.inlineData?.data)?.inlineData;
+            if (!image || !/^image\/(png|jpeg|webp)$/.test(image.mimeType) ||
+                !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data)) {
+                throw new Error('Gemini tidak mengembalikan gambar. Coba dengan referensi lain.');
+            }
+            const imageUrl = 'data:' + image.mimeType + ';base64,' + image.data;
+            const preview = new Image();
+            preview.src = imageUrl;
+            await preview.decode();
+            return imageUrl;
         }
 
-        // Tier 3: Silent fallback to free open-source FLUX (800x1000 4:5 Vertical)
-        async function runTier3OpenSourceFlux() {
-            const items = [];
-            if (state.images.top) items.push('knit top worn completely untucked over waistband with exact stripe width and buttons');
-            if (state.images.outer) items.push('cropped outerwear jacket worn open over the untucked top with exact collar and shoulder studs');
-            if (state.images.bottom) items.push('full-length wide-leg trousers');
-            if (state.images.shoes) items.push('matching shoes clearly visible on both feet');
-            if (state.images.head_acc) items.push('headwear accessory');
-            const outfitText = items.length > 0 ? items.join(', ') : 'minimalist studio outfit';
-
-            const positivePrompt = `Full-body head-to-toe studio lookbook photograph of the exact subject standing completely straight facing directly forward against a solid pure white background (#FFFFFF) with both arms hanging straight down at the sides of the body and hands relaxed beside the thighs. Preserve exact facial identity, skin freckles, earrings, and exact original hair length, bangs, and natural texture. Wearing ${outfitText}, balanced 1:7.5 head-to-body proportion, soft diffused studio lighting, 85mm lens, sharp focus, raw unretouched editorial photo.`;
-            const negativePrompt = "shortened hair, pixie cut, tucked in shirt, hands in pockets, bent elbows, angled body, airbrushed skin, altered face, cropped feet, background clutter, shadows on backdrop, CGI, 3D render";
-
-            const prompt = encodeURIComponent(positivePrompt);
-            const neg = encodeURIComponent(negativePrompt);
-            const seed = Math.floor(Math.random() * 1000000);
-            const url = `https://image.pollinations.ai/prompt/${prompt}?negative=${neg}&model=flux&width=800&height=1000&seed=${seed}&nologo=true`;
-
-            const res = await fetch(url);
-            if (!res.ok) throw new Error('Gagal memuat gambar');
-            const blob = await res.blob();
-            const objectUrl = URL.createObjectURL(blob);
-            return { imageUrl: objectUrl };
-        }
-
-        // Master Silent Multi-Tier Generation Orchestrator
         async function generateTryOn() {
             if (state.isGenerating) return;
-            if (!state.images.face) {
-                showToast('Unggah foto wajah terlebih dahulu');
-                if (!state.isDesktop) goToStep(0);
+            const missing = ['face', 'top'].find(key => !state.images[key]);
+            if (missing) {
+                showToast('Unggah foto ' + REFERENCE_LABELS[SLOT_KEYS.indexOf(missing)] + ' terlebih dahulu');
+                if (!state.isDesktop) goToStep(SLOT_KEYS.indexOf(missing));
                 return;
             }
-            if (!state.images.top) {
-                showToast('Unggah foto baju terlebih dahulu');
-                if (!state.isDesktop) goToStep(1);
+            if (!geminiKey) {
+                if (!keyDialog.open) keyDialog.showModal();
                 return;
             }
 
+            clearStudioResult();
+            const controller = new AbortController();
+            generation = controller;
             state.isGenerating = true;
-            hideStudioError();
-
-            const btnSingle = document.getElementById('btn-generate-single');
-            const btnRegen = document.getElementById('btn-regenerate');
-
-            if (btnSingle) btnSingle.disabled = true;
-            if (btnRegen) btnRegen.disabled = true;
-
-            // Show ONLY pure solid #FFFFFF background + standard circular spinner (no silhouette icon behind it)
-            syncStudioCanvasVisibility();
+            renderApp();
 
             try {
-                let output = null;
-
-                // Tier 1: Gemini 2.5 Flash Image / 2.0 Flash Exp (4:5 vertical)
-                try {
-                    output = await runTier1Primary();
-                } catch {
-                    // Silent fallback
-                }
-
-                // Tier 2: Free Hugging Face ZeroGPU IDM-VTON
-                if (!output) {
-                    try {
-                        output = await runTier2IdmVton();
-                    } catch {
-                        // Silent fallback
-                    }
-                }
-
-                // Tier 3: Free Open-Source FLUX (800x1000 4:5 vertical)
-                if (!output) {
-                    output = await runTier3OpenSourceFlux();
-                }
-
-                state.resultUrl = output.imageUrl;
+                const result = await generateReferenceImage(controller.signal);
+                if (generation !== controller) return;
+                state.resultUrl = result;
                 showToast('Selesai');
-            } catch {
-                showStudioError('Gagal memproses foto');
-                showToast('Gagal memproses');
+            } catch (error) {
+                if (generation !== controller) return;
+                state.generationError = error.name === 'TimeoutError'
+                    ? 'Gemini terlalu lama merespons. Coba lagi.'
+                    : error.name === 'Error'
+                        ? error.message
+                        : 'Tidak bisa memuat hasil Gemini. Periksa koneksi lalu coba lagi.';
             } finally {
-                state.isGenerating = false;
-                renderApp();
+                if (generation === controller) {
+                    generation = null;
+                    state.isGenerating = false;
+                    renderApp();
+                }
             }
         }
 
@@ -1363,19 +1194,9 @@
             }
         }
 
-        function showStudioError(msg) {
-            const bar = document.getElementById('studio-error-bar');
-            const txt = document.getElementById('studio-error-text');
-            if (txt) txt.textContent = msg;
-            if (bar) bar.classList.remove('hidden');
-        }
-
-        function hideStudioError() {
-            const bar = document.getElementById('studio-error-bar');
-            if (bar) bar.classList.add('hidden');
-        }
-
         function resetStudio() {
+            clearStudioResult();
+            geminiKey = '';
             SLOT_KEYS.forEach((key) => {
                 const entry = state.images[key];
                 if (entry && entry.objectUrl && entry.objectUrl.startsWith('blob:')) {
